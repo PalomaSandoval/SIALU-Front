@@ -10,7 +10,6 @@ import { menuPages } from '../private/sidebar/menu.ts';
 import LocationsMain from '../private/catalogos/ubicaciones/Main.tsx';
 import LevelsMain from '../private/catalogos/niveles/Main.tsx';
 import FuentesMain from '../private/catalogos/fuentes/Main.tsx';
-import IntegrationStatus from '../private/servicios/IntegrationStatus.tsx';
 import OrionAlerts from '../private/servicios/OrionAlerts.tsx';
 import OrionAvailability from '../private/servicios/OrionAvailability.tsx';
 import OrionIncidents from '../private/servicios/OrionIncidents.tsx';
@@ -26,13 +25,13 @@ import ThreatProfile from '../private/monitoreo/ThreatProfile.tsx';
 
 const pages: Record<string, React.ReactNode> = {
   '/': <MonitoreoMain />,
-  '/servicios/orion': <IntegrationStatus adapter="orion" title="Orion" />,
+  '/servicios/orion': <section><h1>Orion</h1></section>,
   '/servicios/orion/alertas': <OrionAlerts />,
   '/servicios/orion/eventos': <OrionAvailability />,
   '/servicios/orion/incidentes': <OrionIncidents />,
   '/servicios/orion/disponibilidad-nodos': <OrionNodeAvailability />,
   '/servicios/orion/reporte-mensual': <OrionMonthlyAvailability />,
-  '/servicios/palo-alto': <IntegrationStatus adapter="paloalto" title="Palo Alto" />,
+  '/servicios/palo-alto': <section><h1>Palo Alto</h1></section>,
   '/consultas/eventos': <EventQueriesMain />,
   '/catalogos/fuentes': <FuentesMain />,
   '/catalogos/ubicaciones': <LocationsMain />,

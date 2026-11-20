@@ -13,7 +13,7 @@ type Auto = {
 };
 type Report = {
   mes: string; dias_mes: number; estado_mes: 'validado' | 'pendiente' | 'no_recuperable' | 'en_curso'; marca_parcial: boolean; automatico: Auto;
-  captura: null | { id: number; estado: string; inicio: string | null; periodo_orion: string; motivos_invalidez: string[]; hash: string; integridad_verificada: boolean; conteos: { total: number; ok: number; sin_datos: number; error: number; no_consultados: number } };
+  captura: null | { id: number; estado: string; inicio: string | null; consulta_orion: { desde: string | null; hasta: string | null }; seleccion: null | { id: number; fecha: string; motivo: string; reemplaza_a: number | null; selecciones_anteriores: number }; periodo_orion: string; motivos_invalidez: string[]; hash: string; integridad_verificada: boolean; conteos: { total: number; ok: number; sin_datos: number; error: number; no_consultados: number } };
   dias: DayInfo[]; resumen: Summary[]; nodos: NodeRow[];
 };
 const STATE_LABELS: Record<Report['estado_mes'], string> = {
@@ -39,6 +39,9 @@ function errorText(reason: unknown, fallback: string): string {
 const percent = (value: string | null) => value === null ? 'Sin datos' : `${value} %`;
 const counts = (s: Summary) => [`${s.incluidos} de ${s.total_nodos} incluidos`, s.sin_datos ? `${s.sin_datos} sin datos` : '', s.con_error ? `${s.con_error} con error` : '', s.no_consultados ? `${s.no_consultados} no consultados` : ''].filter(Boolean).join(' · ');
 
+/** When Orion actually answered (not when SIALU imported or started the capture). */
+const consulted = (r: Report) => r.captura?.consulta_orion?.desde ?? r.captura?.inicio ?? null;
+
 /** What the automatic process is doing for this month, in plain words. */
 function stateText(r: Report): string {
   const a = r.automatico;
@@ -46,13 +49,13 @@ function stateText(r: Report): string {
   const lastDay = localDate.format(new Date(new Date(a.ventana.hasta).getTime() - 6 * 3600 * 1000 - 1));
   switch (r.estado_mes) {
     case 'validado':
-      return r.captura?.inicio ? `Consultado el ${when(r.captura.inicio)}.` : 'Fecha de consulta no disponible.';
+      return consulted(r) ? `Orion consultado el ${when(consulted(r))}.` : 'Fecha de consulta no disponible.';
     case 'en_curso':
-      return r.captura?.inicio
-        ? `Consultado el ${when(r.captura.inicio)}.`
+      return consulted(r)
+        ? `Orion consultado el ${when(consulted(r))}.`
         : 'La consulta de este mes está pendiente.';
     case 'no_recuperable':
-      return 'No se obtuvo un resultado completo y validado mientras Orion ofrecía este mes. Orion solo entrega el mes en curso y el anterior, así que ya no se puede recuperar.'
+      return 'No se obtuvo un resultado completo y validado mientras Orion ofrecía este mes.'
         + (r.captura ? ' Se muestra el mejor resultado parcial guardado; no es una cifra oficial.' : '');
     default: {
       const next = a.estado === 'en_proceso' ? 'La consulta a Orion está en curso.'
@@ -158,7 +161,6 @@ export default function OrionMonthlyAvailability() {
           <div><dt>Periodo de Orion</dt><dd>{report.captura.periodo_orion}</dd></div>
           {!report.captura.integridad_verificada && <div><dt>Integridad</dt><dd className="omd-error">El contenido guardado no coincide con su huella; no se puede exportar.</dd></div>}
         </dl>
-        <p className="omd-legend">Cada columna de día muestra las caídas iniciadas en esa fecha (hora local de Orion, UTC-6). <b>0</b>: sin caídas. <i>s/d</i>: datos no disponibles.</p>
         <div className="omd-table-wrap"><table className="omd-table">
           <thead><tr><th className="omd-sticky omd-c1">Área</th><th className="omd-sticky omd-c2">Grupo</th><th className="omd-sticky omd-c3">Nodo</th>{days.map(d => <th key={d} className="omd-day" title={info.get(d)?.motivo ?? ''}>{d}</th>)}<th className="omd-pct">Disponibilidad mensual</th></tr></thead>
           <tbody>

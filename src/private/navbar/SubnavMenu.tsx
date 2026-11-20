@@ -13,7 +13,6 @@ const descriptions: Record<string, string> = {
   '/catalogos/tipos-usuarios-permisos': 'Asigna permisos a cada rol.',
   '/consultas/eventos': 'Explora los eventos registrados por las fuentes.',
   '/consultas/activos': 'Consulta la actividad asociada a cada activo.',
-  '/consultas/correlacion': 'Relaciona eventos de distintas fuentes.',
 };
 
 export default function SubnavMenu({ id, title, activePrefix, items }: { id: string; title: string; activePrefix: string; items: MenuItem[] }) {

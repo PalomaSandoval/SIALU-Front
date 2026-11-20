@@ -33,7 +33,6 @@ export const menu: MenuItem[] = [
   { label: 'Consultas', icon: Search, children: [
     { label: 'Eventos', path: '/consultas/eventos' },
     { label: 'Por activo', path: '/consultas/activos' },
-    { label: 'Correlación', path: '/consultas/correlacion' },
   ] },
 ];
 
