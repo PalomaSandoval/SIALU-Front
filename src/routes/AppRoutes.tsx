@@ -15,6 +15,7 @@ import OrionAvailability from '../private/servicios/OrionAvailability.tsx';
 import OrionIncidents from '../private/servicios/OrionIncidents.tsx';
 import OrionNodeAvailability from '../private/servicios/OrionNodeAvailability.tsx';
 import OrionMonthlyAvailability from '../private/servicios/OrionMonthlyAvailability.tsx';
+import OrionMonthlyExplorer from '../private/servicios/OrionMonthlyExplorer.tsx';
 
 import TrafficActionsMain from '../private/catalogos/acciones/Main.tsx';
 
@@ -25,12 +26,11 @@ import ThreatProfile from '../private/monitoreo/ThreatProfile.tsx';
 
 const pages: Record<string, React.ReactNode> = {
   '/': <MonitoreoMain />,
-  '/servicios/orion': <section><h1>Orion</h1></section>,
   '/servicios/orion/alertas': <OrionAlerts />,
   '/servicios/orion/eventos': <OrionAvailability />,
   '/servicios/orion/incidentes': <OrionIncidents />,
   '/servicios/orion/disponibilidad-nodos': <OrionNodeAvailability />,
-  '/servicios/orion/reporte-mensual': <OrionMonthlyAvailability />,
+  '/servicios/orion/reporte-mensual': <OrionMonthlyExplorer />,
   '/servicios/palo-alto': <section><h1>Palo Alto</h1></section>,
   '/consultas/eventos': <EventQueriesMain />,
   '/catalogos/fuentes': <FuentesMain />,
@@ -47,13 +47,20 @@ function OrionEventsRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/servicios/orion/eventos${search}`} replace />;
 }
+function MonthlyDemoRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/servicios/orion/reporte-mensual${search}`} replace />;
+}
 
 export default function AppRoutes() {
   return <Routes>
     <Route element={<PublicRoute />}><Route path="/login" element={<LoginMain />} /></Route>
     <Route element={<PrivateRoute />}><Route element={<PrivateMain />}>
+      <Route path="/servicios/orion" element={<Navigate to="/servicios/orion/reporte-mensual" replace />} />
       <Route path="/catalogos/tipos-usuario" element={<Navigate to="/catalogos/tipos-usuarios" replace />} />
       {menuPages().map(page => <Route key={page.path} path={page.path} element={pages[page.path] ?? <SectionPage title={page.title} section={page.section} />} />)}
+      <Route path="/servicios/orion/reporte-mensual-general" element={<OrionMonthlyAvailability />} />
+      <Route path="/servicios/orion/reporte-mensual-demo" element={<MonthlyDemoRedirect />} />
       <Route path="/servicios/orion/disponibilidad" element={<OrionEventsRedirect />} />
       <Route path="/monitoreo/amenazas" element={<ThreatsBySeverity />} />
       <Route path="/monitoreo/amenazas/ficha" element={<ThreatProfile />} />

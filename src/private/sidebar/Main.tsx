@@ -10,6 +10,33 @@ interface SourceNavigationItem { id: number; nombre: string; icono_url: string }
 
 export const SOURCE_ICONS_UPDATED = 'sialu:source-icons-updated';
 
+function OrionSourceGroup({ source, expanded, onExpand, onNavigate }: {
+  source: SourceNavigationItem; expanded: boolean; onExpand: () => void; onNavigate: () => void;
+}) {
+  const { pathname } = useLocation();
+  const selected = pathname.startsWith('/servicios/orion/');
+  const [open, setOpen] = useState(selected);
+  const panelId = useId();
+
+  useEffect(() => { if (selected) setOpen(true); }, [selected]);
+
+  return <div className="sidebar-nav-group">
+    <button type="button" className={`source-navigation-item sidebar-nav-trigger${open && expanded ? ' is-open' : ''}`}
+      aria-expanded={expanded && open} aria-controls={panelId} title={!expanded ? source.nombre : undefined}
+      onClick={() => { if (!expanded) { onExpand(); setOpen(true); } else setOpen(value => !value); }}>
+      <img src={source.icono_url} alt="" />
+      <span>{source.nombre}</span><ChevronDown className="sidebar-nav-chevron" size={15} aria-hidden="true" />
+    </button>
+    <div id={panelId} className={`sidebar-nav-panel${expanded && open ? ' is-open' : ''}`}
+      aria-hidden={!(expanded && open)} inert={!(expanded && open)}>
+      <div className="sidebar-nav-panel-inner"><div className="sidebar-nav-children">
+        <NavLink to="/servicios/orion/reporte-mensual" onClick={onNavigate}
+          className={({ isActive }) => `sidebar-nav-link${isActive ? ' is-active' : ''}`}>Reporte mensual</NavLink>
+      </div></div>
+    </div>
+  </div>;
+}
+
 function SidebarGroup({ item, expanded, onExpand, onNavigate, depth = 0 }: {
   item: MenuItem; expanded: boolean; onExpand: () => void; onNavigate: () => void; depth?: number;
 }) {
@@ -80,15 +107,16 @@ export default function Sidebar({ open, mobile, onToggle, onNavigate }: { open: 
           expanded={open} onExpand={onToggle} onNavigate={onNavigate} />)}
       </nav>
       {sources.length > 0 && <div className="sidebar-bottom">
-        <nav className="source-navigation" aria-label="Aplicaciones">
-          <div className="sidebar-section-label">APLICACIONES</div>
-          {sources.map(source => <button key={source.id} type="button"
-            className="source-navigation-item"
-            aria-label={`Aplicación ${source.nombre}; página próximamente`}
-            title={`${source.nombre} · Próximamente`}>
-            <img src={source.icono_url} alt="" />
-            <span>{source.nombre}</span>
-          </button>)}
+        <nav className="source-navigation" aria-label="Servicios">
+          <div className="sidebar-section-label">SERVICIOS</div>
+          {sources.map(source => /orion/i.test(source.nombre)
+            ? <OrionSourceGroup key={source.id} source={source} expanded={open} onExpand={onToggle} onNavigate={onNavigate} />
+            : <button key={source.id} type="button" className="source-navigation-item"
+              aria-label={`Aplicación ${source.nombre}; página próximamente`}
+              title={`${source.nombre} · Próximamente`}>
+              <img src={source.icono_url} alt="" />
+              <span>{source.nombre}</span>
+            </button>)}
         </nav>
       </div>}
     </div>

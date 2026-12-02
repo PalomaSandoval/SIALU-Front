@@ -15,7 +15,6 @@ export const menu: MenuItem[] = [
   ] },
   { label: 'Servicios', icon: Layers, children: [
     { label: 'Orion', children: [
-      { label: 'Resumen', path: '/servicios/orion' },
       { label: 'Equipos', path: '/servicios/orion/equipos' },
       { label: 'Incidentes', path: '/servicios/orion/incidentes' },
       { label: 'Eventos Down/Up', path: '/servicios/orion/eventos' },

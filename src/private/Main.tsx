@@ -198,8 +198,10 @@ body{margin:0}
 .private-sidebar .source-navigation{min-width:0;padding:0 12px}
 .private-sidebar .source-navigation .sidebar-section-label{max-width:calc(100% - 24px);margin:4px 12px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .private-sidebar .source-navigation-item{min-height:42px;padding:5px 10px;border-radius:8px}
+.private-sidebar .source-navigation-item.sidebar-nav-trigger{cursor:pointer}
 .private-sidebar .source-navigation-item:hover{background:transparent;color:var(--palette-text)}
 .private-sidebar .source-navigation-item img{width:27px;height:27px}
+.source-navigation .sidebar-nav-children{margin-left:22px}
 .private-sidebar.is-collapsed .sidebar-main-nav{padding:16px 8px}
 .private-sidebar.is-collapsed .sidebar-nav-link{justify-content:center;gap:0;padding:9px}
 .private-sidebar.is-collapsed .sidebar-nav-link span{max-width:0;opacity:0}

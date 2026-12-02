@@ -6,13 +6,14 @@ import { menuPages } from '../sidebar/menu.ts';
 import UserMenu from './components/UserMenu.tsx';
 
 export default function Navbar({ onToggle, expanded }: { onToggle: () => void; expanded: boolean }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { session } = useAuth();
   const canAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
   const pages = menuPages().filter(page => canAdmin || (!page.path.startsWith('/catalogos/') && page.path !== '/consultas/eventos'));
   const current = pages.find(page => page.path === pathname);
-  const title = pathname === '/' ? 'Resumen' : pathname === '/monitoreo/amenazas' ? 'Amenazas por severidad' : pathname === '/monitoreo/amenazas/ficha' ? 'Ficha de amenaza' : current?.title || 'Página';
-  const sections = current?.section.split(' / ').filter(Boolean) ?? [];
+  const isGeneralMonthlyReport = pathname === '/servicios/orion/reporte-mensual-general';
+  const title = isGeneralMonthlyReport ? 'Reporte General' : pathname === '/' ? 'Resumen' : pathname === '/monitoreo/amenazas' ? 'Amenazas por severidad' : pathname === '/monitoreo/amenazas/ficha' ? 'Ficha de amenaza' : current?.title || 'Página';
+  const sections = isGeneralMonthlyReport ? ['Orion'] : current?.section.split(' / ').filter(label => label && label !== 'Servicios') ?? [];
   const breadcrumbs = [
     { label: 'Inicio', to: '/' },
     ...sections.map(label => ({
@@ -22,6 +23,7 @@ export default function Navbar({ onToggle, expanded }: { onToggle: () => void; e
         : label === 'Palo Alto' ? '/servicios/palo-alto'
         : '/servicios/orion',
     })),
+    ...(isGeneralMonthlyReport ? [{ label: 'Reporte Mensual', to: `/servicios/orion/reporte-mensual${search}` }] : []),
   ];
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -48,7 +50,8 @@ export default function Navbar({ onToggle, expanded }: { onToggle: () => void; e
         aria-label="Alternar menú lateral" aria-controls="private-sidebar" aria-expanded={expanded}><Menu size={20} aria-hidden="true" /></button>
       <nav className="navbar-breadcrumb" aria-label="Ruta de navegación">
         <ol>{breadcrumbs.map(crumb => <li key={`${crumb.label}-${crumb.to}`}>
-          <Link to={crumb.to}>{crumb.label}</Link><ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
+          {crumb.label === 'Orion' ? <span>{crumb.label}</span> : <Link to={crumb.to}>{crumb.label}</Link>}
+          <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
         </li>)}<li><span aria-current="page">{title}</span></li></ol>
       </nav>
     </div>
