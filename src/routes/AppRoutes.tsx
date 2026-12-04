@@ -14,8 +14,7 @@ import OrionAlerts from '../private/servicios/OrionAlerts.tsx';
 import OrionAvailability from '../private/servicios/OrionAvailability.tsx';
 import OrionIncidents from '../private/servicios/OrionIncidents.tsx';
 import OrionNodeAvailability from '../private/servicios/OrionNodeAvailability.tsx';
-import OrionMonthlyAvailability from '../private/servicios/OrionMonthlyAvailability.tsx';
-import OrionMonthlyExplorer from '../private/servicios/OrionMonthlyExplorer.tsx';
+import OrionMonthlyExplorer from '../private/reporteMensual/main.tsx';
 
 import TrafficActionsMain from '../private/catalogos/acciones/Main.tsx';
 
@@ -47,7 +46,8 @@ function OrionEventsRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/servicios/orion/eventos${search}`} replace />;
 }
-function MonthlyDemoRedirect() {
+/** Old monthly URLs (demo and «Reporte general»): the single monthly report, keeping the month and filters. */
+function MonthlyReportRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/servicios/orion/reporte-mensual${search}`} replace />;
 }
@@ -59,8 +59,8 @@ export default function AppRoutes() {
       <Route path="/servicios/orion" element={<Navigate to="/servicios/orion/reporte-mensual" replace />} />
       <Route path="/catalogos/tipos-usuario" element={<Navigate to="/catalogos/tipos-usuarios" replace />} />
       {menuPages().map(page => <Route key={page.path} path={page.path} element={pages[page.path] ?? <SectionPage title={page.title} section={page.section} />} />)}
-      <Route path="/servicios/orion/reporte-mensual-general" element={<OrionMonthlyAvailability />} />
-      <Route path="/servicios/orion/reporte-mensual-demo" element={<MonthlyDemoRedirect />} />
+      <Route path="/servicios/orion/reporte-mensual-general" element={<MonthlyReportRedirect />} />
+      <Route path="/servicios/orion/reporte-mensual-demo" element={<MonthlyReportRedirect />} />
       <Route path="/servicios/orion/disponibilidad" element={<OrionEventsRedirect />} />
       <Route path="/monitoreo/amenazas" element={<ThreatsBySeverity />} />
       <Route path="/monitoreo/amenazas/ficha" element={<ThreatProfile />} />

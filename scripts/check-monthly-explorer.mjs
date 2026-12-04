@@ -12,40 +12,82 @@ import { createServer } from 'vite';
 //   node scripts/check-monthly-explorer.mjs report.json  also a stored report as returned by GET /meses/{mes} ({"data": …})
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
-  const { MonthlyExplorer } = await server.ssrLoadModule('/src/private/servicios/OrionMonthlyExplorer.tsx');
-  const { buildView, chartRows, zoomedScale, zoomScales, FULL_SCALE, readContext, writeContext } = await server.ssrLoadModule('/src/private/servicios/monthlyExplorer.ts');
+  const { MonthlyExplorer } = await server.ssrLoadModule('/src/private/reporteMensual/components/MonthlyExplorer.tsx');
+  const { buildView, chartRows, zoomedScale, zoomScales, FULL_SCALE, readContext, writeContext } = await server.ssrLoadModule('/src/private/reporteMensual/monthlyExplorer.ts');
   const render = (report, asked) => renderToStaticMarkup(createElement(MemoryRouter, null,
     createElement(MonthlyExplorer, { report, asked, navigate: () => undefined })));
   const rowKinds = html => [...html.matchAll(/<tr class="is-(area|group|node)"/g)].map(m => m[1]);
   const ranking = html => (html.split('class="omx-ranking"')[1] ?? '').split('</ol>')[0].match(/<li[ >]/g)?.length ?? 0;
+  const bars = html => [...(html.split('omx-bars-card')[1] ?? '').split('id="omx-table"')[0].matchAll(/class="omd-group-plot" role="img" aria-label="([^"]*)"/g)].map(m => m[1]);
   const dayColumns = html => [...html.matchAll(/<span class="omx-sr">Día <\/span>(\d+)<\/th>/g)].map(m => Number(m[1]));
 
-  // 1) All areas: one line per area; table = purple area rows only.
+  // 1) Full report: one line per area; table includes every area, group and node.
   const r = example('2026-10', 31);
   let html = render(r, {});
   assert.equal(buildView(r, {}).series.length, 2); assert.equal(ranking(html), 2, 'level 1: one ranking entry per area');
-  assert.deepEqual(rowKinds(html), ['area', 'area'], 'level 1: only area rows');
-  assert.match(html, /<option value="" selected="">Todas las áreas<\/option>/);
-  assert.match(html, /Elige primero un grupo/);
+  assert.deepEqual(rowKinds(html), ['area', 'group', 'node', 'node', 'node', 'group', 'node', 'area', 'group', 'node'], 'full report table: area → group → nodes');
+  assert.match(html, /Detalle: reporte completo/);
+  const fullNode = buildView(r, {}).rows.find(row => row.nodeId === 2);
+  assert.equal(fullNode?.monthly, 98000); assert.equal(fullNode?.points[10].value, 55780, 'complete table uses stored node values');
+  assert.match(html, /aria-pressed="true">Reporte completo<\/button>/, 'initial complete report');
+  assert.doesNotMatch(html, /aria-label="Área:/, 'cascading filters appear only in Explore');
+  assert.match(html, /<label[^>]*>Buscar por nodo<\/label>/);
+  assert.match(html, /<input[^>]*placeholder="Buscar por nombre o número de nodo"/);
+  assert.match(html, /class="omx-clear-filters" disabled=""[^>]*>.*Borrar filtro<\/button>/);
+  assert.equal(buildView(r, {}).groups.length, 3, 'groups of every area');
+  assert.equal(buildView(r, {}).nodes.length, 5, 'nodes of every group');
   assert.match(html, /88\.888%/, 'monthly value from the API, not an average');
-  assert.match(html, /href="\/servicios\/orion\/reporte-mensual-general\?mes=2026-10"[^>]*>Ver reporte general completo<\/a>/);
-  console.log('OK   nivel 1: una línea por área, tabla solo con filas de área, mensual = valor del API');
+  assert.doesNotMatch(html, /reporte-mensual-general|Ver reporte general completo/, 'no duplicate navigation');
+  // Bars of the former general report, below the full line chart: one panel per area with its groups.
+  assert.match(html, /omx-chart-card[\s\S]*omx-bars-card[\s\S]*id="omx-table"/, 'order: lines, bars, table');
+  assert.match(html, /Disponibilidad mensual de los grupos, por área/);
+  assert.deepEqual(bars(html), ['SITE: 97.000%', 'LAB: 100.000%', 'RED-NORTE: 100.000%']);
+  console.log('OK   nivel 1: una línea por área + barras de grupos por área, tabla completa de áreas, grupos y nodos');
+
+  // «Solo áreas» is a table view, distinct from the full report.
+  const areaOnlyView = buildView(r, { table: 'areas' });
+  const areaOnlyHtml = render(r, { table: 'areas' });
+  assert.deepEqual(areaOnlyView.rows.map(row => row.kind), ['area', 'area']);
+  assert.equal(areaOnlyView.series.length, 2, 'the chart still has one line per area');
+  assert.match(areaOnlyHtml, /Detalle: áreas/);
+  assert.match(areaOnlyHtml, /aria-pressed="true">Solo áreas<\/button>/);
+  assert.match(areaOnlyHtml, /class="omx-clear-filters"[^>]*>.*Borrar filtro<\/button>/);
+  assert.equal(writeContext(r.mes, { table: 'areas' }).get('vista'), 'areas');
+  assert.equal(readContext(writeContext(r.mes, { table: 'areas' })).table, 'areas');
+  assert.deepEqual(bars(areaOnlyHtml), bars(html));
+  console.log('OK   «Solo áreas»: solo áreas en la tabla; «Reporte completo»: áreas, grupos y nodos');
+
+  const exploreHtml = render(r, { table: 'explore' });
+  assert.match(exploreHtml, /aria-pressed="true">Explorar<\/button>/);
+  assert.match(exploreHtml, /aria-label="Área: Seleccionar área"/);
+  assert.match(exploreHtml, /Selecciona un área para explorar sus grupos y nodos/);
+  assert.doesNotMatch(exploreHtml, /omx-chart-card|omx-bars-card|id="omx-table"/);
+  assert.equal(readContext(writeContext(r.mes, { table: 'explore' })).table, 'explore');
 
   // 2) An area: «Todos los grupos», one line per group; table = blue group rows only.
   html = render(r, { area: 'CERT' });
   assert.equal(ranking(html), 2); assert.deepEqual(rowKinds(html), ['group', 'group']);
-  assert.match(html, /<option value="" selected="">Todos los grupos<\/option>/);
+  assert.match(html, /aria-pressed="true">Explorar<\/button>/);
+  assert.match(html, /class="omx-clear-filters"[^>]*>.*Borrar filtro<\/button>/, 'clear button is available for an area filter');
+  assert.match(html, /aria-label="Área: CERT"/);
   assert.doesNotMatch(html, /RED-NORTE/);
-  console.log('OK   nivel 2: «Todos los grupos», una línea por grupo del área, tabla solo con filas de grupo');
+  assert.deepEqual(bars(html), ['SITE: 97.000%', 'LAB: 100.000%'], 'bars: only the groups of the area');
+  assert.match(html, /Disponibilidad mensual de los grupos de CERT/);
+  assert.match(html, /aria-label="Grupo: Todos los grupos"/);
+  assert.match(html, /aria-label="Nodo: Elige un grupo primero"/);
+  assert.equal(buildView(r, { area: 'CERT' }).nodes.length, 4, 'nodes of the area only');
+  console.log('OK   nivel 2: «Todos los grupos», una línea y una barra por grupo del área, tabla solo con filas de grupo');
 
-  // 3) Area + group: one line per node; table = area, group, nodes.
+  // 3) Area + group with all nodes: bars and table, without the crowded line chart.
   html = render(r, { area: 'CERT', group: 'SITE' });
-  assert.equal(ranking(html), 3); assert.deepEqual(rowKinds(html), ['area', 'group', 'node', 'node', 'node']);
-  assert.match(html, /omx-chart-card[^>]*>\s*<div class="omd-filters"/);
-  assert.match(html, /Todos los nodos/);
+  assert.equal(ranking(html), 0); assert.deepEqual(rowKinds(html), ['area', 'group', 'node', 'node', 'node']);
+  assert.doesNotMatch(html, /omx-chart-card|Gráfica de líneas/);
+  assert.match(html, /aria-label="Grupo: SITE"/);
+  assert.match(html, /aria-label="Nodo: Todos los nodos"/);
+  assert.deepEqual(bars(html), ['N1: 100.000%', 'N2: 98.000%', 'N3: Sin datos'], 'bars: nodes of the group');
   const switched = buildView(r, { area: 'RED', group: 'SITE' });
   assert.equal(switched.context.group, undefined); assert.equal(switched.level, 'grupos');
-  console.log('OK   nivel 3: una línea por nodo, tabla área → grupo → nodos; al cambiar de área el grupo se reinicia');
+  console.log('OK   nivel 3: sin gráfica de líneas; barras y tabla área → grupo → nodos');
 
   // Selecting a node narrows the chart and detail; changing group clears a stale node.
   const selectedNode = buildView(r, { area: 'CERT', group: 'SITE', node: 2 });
@@ -55,7 +97,11 @@ try {
   assert.equal(selectedNode.context.node, 2);
   const nodeHtml = render(r, { area: 'CERT', group: 'SITE', node: 2 });
   assert.equal(ranking(nodeHtml), 1);
-  assert.match(nodeHtml, /<option value="2" selected="">/);
+  assert.match(nodeHtml, /aria-label="Nodo: N2"/);
+  assert.match(nodeHtml, /<input[^>]*value="N2"/);
+  assert.match(nodeHtml, /class="omx-clear-filters"[^>]*>.*Borrar filtro<\/button>/);
+  assert.deepEqual(bars(nodeHtml), [], 'a specific node has no one-value bar block');
+  assert.match(nodeHtml, /omx-chart-card/, 'the specific node keeps its line chart');
   assert.deepEqual(readContext(writeContext(r.mes, { area: 'CERT', group: 'SITE', node: 2 })), { area: 'CERT', group: 'SITE', node: 2 });
   const changedGroup = buildView(r, { area: 'CERT', group: 'LAB', node: 2 });
   assert.equal(changedGroup.context.node, undefined);
@@ -67,20 +113,22 @@ try {
   const rows = chartRows(v.series, r.dias_mes);
   assert.equal(rows.length, 31); assert.equal(rows[10].s1, 55.78); assert.equal(rows[9].s1, null); assert.equal(rows[0].s0, 100);
   assert.ok(rows.every(row => row.s2 === null), 'node without data: only nulls');
-  assert.match(html, /<strong>s\/d<\/strong>/);
+  assert.match(html, /s\/d/);
   console.log('OK   datos de la gráfica: 100 − caída (44.220 → 55.78), día null = hueco, nodo sin datos sin línea');
 
   // Zoomed vertical scale: from a round value a little under the lowest visible day, up to 100 %.
   const scale = zoomedScale(v.series);
   assert.deepEqual([scale.lower, scale.ticks.at(-1), scale.zoomed], [50, 100, true]);
   assert.ok(scale.lower < 55.78 && 55.78 - scale.lower < 10, 'small margin under the lowest value');
-  assert.match(html, /Escala: <strong>50–100%<\/strong>/);
-  assert.match(html, /aria-label="Acercar gráfica"/); assert.match(html, /aria-label="Alejar gráfica"/);
+  assert.match(nodeHtml, /Escala: <strong>50–100%<\/strong>/);
+  assert.match(nodeHtml, /aria-label="Acercar gráfica"/); assert.match(nodeHtml, /aria-label="Alejar gráfica"/);
   assert.deepEqual(zoomScales(v.series).map(level => level.lower), [0, 50]);
   const high = zoomedScale([{ points: [{ value: 92311 }, { value: 100000 }, { value: null }] }]);
-  assert.deepEqual([high.lower, high.ticks], [90, [90, 92, 94, 96, 98, 100]]);
+  assert.deepEqual([high.lower, high.ticks], [91.5, [91.5, 92, 94, 96, 98, 100]]);
+  const novemberLike = zoomedScale([{ points: [{ value: 80700 }, { value: 100000 }] }]);
+  assert.deepEqual([novemberLike.lower, novemberLike.ticks], [78, [78, 80, 85, 90, 95, 100]], 'minimum around 80% must not leave the axis at 75%');
   const safeSteps = zoomScales([{ points: [{ value: 92311 }, { value: 100000 }, { value: null }] }]);
-  assert.deepEqual(safeSteps.map(level => level.lower), [0, 20, 60, 80, 90]);
+  assert.deepEqual(safeSteps.map(level => level.lower), [0, 30, 66, 83, 91.5]);
   assert.ok(safeSteps.every(level => level.lower < 92.311 && level.ticks.at(-1) === 100));
   const all100 = zoomedScale([{ points: [{ value: 100000 }] }]);
   assert.ok(all100.lower > 99 && all100.lower < 100 && all100.ticks.at(-1) === 100);
@@ -91,9 +139,9 @@ try {
   const zeroHtml = render(zeroDay, { area: 'CERT' });
   assert.match(zeroHtml, /aria-label="Acercar gráfica"[^>]*disabled=""/);
   assert.match(zeroHtml, /aria-label="Alejar gráfica"[^>]*disabled=""/);
-  assert.match(html, /Línea interrumpida: día sin datos/);
+  assert.match(nodeHtml, /Línea interrumpida: día sin datos/);
   assert.doesNotMatch(render(r, { area: 'CERT', group: 'LAB' }), /Línea interrumpida: día sin datos/);
-  console.log('OK   escala: ampliada bajo el menor valor (55.78 → 50–100, 92.311 → 90–100), completa si hay 0% o no hay datos');
+  console.log('OK   escala: ampliada bajo el menor valor (55.78 → 50–100, 80.7 → 78–100, 92.311 → 91.5–100), completa si hay 0% o no hay datos');
 
   // Months of different length.
   for (const [mes, days] of [['2026-02', 28], ['2028-02', 29], ['2026-11', 30], ['2026-12', 31]]) {
@@ -115,56 +163,49 @@ try {
   other.resumen = other.resumen.filter(s => s.area !== 'CERT');
   other.nodos = other.nodos.filter(n => n.area !== 'CERT');
   html = render(other, { area: 'CERT', group: 'SITE' });
-  assert.match(html, /no existe en septiembre 2026/); assert.deepEqual(rowKinds(html), ['area']);
+  assert.match(html, /no existe en septiembre 2026/); assert.deepEqual(rowKinds(html), ['area', 'group', 'node']); assert.deepEqual(bars(html), ['RED-NORTE: 100.000%']);
   console.log('OK   cambio de mes: área inexistente → aviso y todas las áreas');
 
-  // PDF export dialog: scope choice (no request here; the API validates and renders).
-  const pdf = await server.ssrLoadModule('/src/private/servicios/monthlyPdfExport.ts');
+  // «Exportar PDF»: the view the user is on decides the scope (no request here; the API validates and renders).
+  const pdf = await server.ssrLoadModule('/src/private/reporteMensual/pdf/monthlyPdfExport.ts');
+  const general = await server.ssrLoadModule('/src/private/reporteMensual/components/OrionMonthlyAvailability.tsx');
   const twin = example('2026-11', 30);
   twin.resumen.push({ ...twin.resumen[5], orden: 7, nivel: 'AREA', area: null, grupo: null }, { ...twin.resumen[5], orden: 8, nivel: 'GRUPO', area: null, grupo: 'SITE' });
   twin.nodos.push({ ...twin.nodos[4], node_id: 9, nombre: null, area: null, grupo: 'SITE' });
-  assert.deepEqual(pdf.initialSelection(), { type: 'general', area: '', group: '', node: '', charts: true }, 'default: whole report with charts');
-  assert.equal(pdf.selectionSummary(twin, pdf.initialSelection()), 'Noviembre 2026 · Reporte general · Todas las áreas, grupos y nodos · Con gráficas');
-  assert.equal(pdf.pdfQuery(twin, pdf.initialSelection()).get('graficas'), '1');
-  const chosen = { type: 'nodo', area: '["CERT"]', group: '["SITE"]', node: '2' };
-  assert.deepEqual(pdf.changeSelection(chosen, { area: '["RED"]' }), { type: 'nodo', area: '["RED"]', group: '', node: '' }, 'new area clears group and node');
-  assert.deepEqual(pdf.changeSelection(chosen, { group: '["LAB"]' }), { type: 'nodo', area: '["CERT"]', group: '["LAB"]', node: '' }, 'new group clears node');
-  assert.deepEqual(pdf.changeSelection(chosen, { type: 'area' }), { ...chosen, type: 'area' });
-  assert.equal(pdf.missingChoice(twin, { type: 'grupo', area: '["CERT"]', group: '', node: '' }), 'Elige un grupo.');
-  assert.equal(pdf.missingChoice(twin, { type: 'nodo', area: '["CERT"]', group: '["SITE"]', node: '' }), 'Elige un nodo.');
-  assert.equal(pdf.missingChoice(twin, { type: 'nodo', area: '["CERT"]', group: '["SITE"]', node: '4' }), 'Elige un nodo.', 'node of another group');
-  assert.equal(pdf.missingChoice(twin, { type: 'area', area: '', group: '', node: '' }), 'Elige un área.');
-  assert.equal(pdf.missingChoice(twin, { type: 'general', area: '', group: '', node: '' }), null);
-  assert.equal(pdf.selectionSummary(twin, { type: 'general', area: '', group: '', node: '' }), 'Noviembre 2026 · Reporte general · Todas las áreas, grupos y nodos');
-  assert.equal(pdf.selectionSummary(twin, { type: 'area', area: '["CERT"]', group: '', node: '' }), 'Noviembre 2026 · Área CERT · Todos los grupos y nodos');
-  assert.equal(pdf.selectionSummary(twin, { type: 'grupo', area: '[null]', group: '["SITE"]', node: '' }), 'Noviembre 2026 · Área Sin área · Grupo SITE · Todos los nodos');
-  assert.equal(pdf.selectionSummary(twin, { type: 'nodo', area: '[null]', group: '["SITE"]', node: '9' }), 'Noviembre 2026 · Área Sin área · Grupo SITE · Nodo Nodo sin nombre (#9)');
-  // Same group name in two areas and the null area stay distinct.
-  assert.deepEqual(pdf.exportOptions(twin, { type: 'nodo', area: '[null]', group: '["SITE"]', node: '' }).nodes.map(n => n.node_id), [9]);
-  assert.deepEqual(pdf.exportOptions(twin, { type: 'nodo', area: '["CERT"]', group: '["SITE"]', node: '' }).nodes.map(n => n.node_id), [1, 2, 3]);
-  assert.equal(pdf.pdfQuery(twin, { type: 'general', area: '["CERT"]', group: '["SITE"]', node: '2' }).toString(), 'calculo=1', 'general: only the calculation');
-  assert.deepEqual(Object.fromEntries(pdf.pdfQuery(twin, { type: 'nodo', area: '[null]', group: '["SITE"]', node: '9' })),
-    { calculo: '1', alcance: 'nodo', area: '[null]', grupo: '["SITE"]', nodo: '9' });
-  assert.deepEqual(Object.fromEntries(pdf.pdfQuery(twin, { type: 'area', area: '["CERT"]', group: '["SITE"]', node: '2' })), { calculo: '1', alcance: 'area', area: '["CERT"]' }, 'area: no group or node sent');
-  assert.throws(() => pdf.pdfQuery(twin, { type: 'grupo', area: '["CERT"]', group: '', node: '' }));
-  assert.equal(pdf.pdfQuery(twin, { type: 'general', area: '', group: '', node: '', charts: false }).has('graficas'), false, 'no charts: no parameter');
-  assert.deepEqual(Object.fromEntries(pdf.pdfQuery(twin, { type: 'grupo', area: '["CERT"]', group: '["SITE"]', node: '', charts: true })),
-    { calculo: '1', graficas: '1', alcance: 'grupo', area: '["CERT"]', grupo: '["SITE"]' });
-  assert.equal(pdf.selectionSummary(twin, { type: 'area', area: '["CERT"]', group: '', node: '', charts: true }), 'Noviembre 2026 · Área CERT · Todos los grupos y nodos · Con gráficas');
-  assert.equal(pdf.pdfFilename(twin, chosen, 'attachment; filename="disponibilidad-orion-2026-11-nodo-2.pdf"'), 'disponibilidad-orion-2026-11-nodo-2.pdf');
-  assert.equal(pdf.pdfFilename(twin, chosen, 'attachment; filename="../x y.pdf"'), 'disponibilidad-orion-2026-11-nodo-2.pdf', 'unsafe header name ignored');
-  const explorerPage = readFileSync(new URL('../src/private/servicios/OrionMonthlyExplorer.tsx', import.meta.url), 'utf8');
-  const generalPage = readFileSync(new URL('../src/private/servicios/OrionMonthlyAvailability.tsx', import.meta.url), 'utf8');
-  assert.ok([explorerPage, generalPage].every(page => page.includes('<MonthlyPdfExportDialog') && page.includes('setExportOpen(true)') && !page.includes('/pdf?')),
-    'both pages open the dialog instead of downloading');
-  console.log('OK   exportar PDF: general y con gráficas por omisión, cascada área → grupo → nodo, resumen, parámetros y nombre de archivo');
+  const query = (context, charts = false) => Object.fromEntries(pdf.pdfQuery(twin, pdf.viewSelection(buildView(twin, context).context), charts));
+  assert.deepEqual(query({}), { calculo: '1', graficas: '0' }, 'complete report: table only by default');
+  assert.deepEqual(query({ table: 'areas' }), { calculo: '1', graficas: '0', tabla: 'areas' }, 'only area rows');
+  assert.deepEqual(query({ area: 'CERT' }), { calculo: '1', graficas: '0', tabla: 'grupos', alcance: 'area', area: '["CERT"]' }, 'groups of an area');
+  assert.deepEqual(query({ area: 'CERT', group: 'SITE' }), { calculo: '1', graficas: '0', alcance: 'grupo', area: '["CERT"]', grupo: '["SITE"]' }, 'nodes of a group');
+  assert.deepEqual(query({ area: 'CERT', group: 'SITE', node: 2 }), { calculo: '1', graficas: '0', alcance: 'nodo', area: '["CERT"]', grupo: '["SITE"]', nodo: '2' }, 'one node');
+  assert.deepEqual(query({ area: null, group: 'SITE', node: 9 }), { calculo: '1', graficas: '0', alcance: 'nodo', area: '[null]', grupo: '["SITE"]', nodo: '9' }, 'Sin área stays distinct');
+  assert.deepEqual(query({ area: 'CERT', group: 'SITE', node: 4 }), { calculo: '1', graficas: '0', alcance: 'grupo', area: '["CERT"]', grupo: '["SITE"]' }, 'node of another group: the group shown');
+  assert.deepEqual(query({ area: 'NOPE' }), { calculo: '1', graficas: '0' }, 'missing area: the complete report shown');
+  assert.deepEqual(query({ table: 'areas' }, true), { calculo: '1', graficas: '1', tabla: 'areas' }, 'checkbox adds charts without changing table scope');
+  assert.throws(() => pdf.pdfQuery(twin, { type: 'grupo', area: '["CERT"]', group: '["NOPE"]', node: '' }));
+  // Filters of the general report page → same scopes.
+  assert.deepEqual(general.filterContext('', ''), {});
+  assert.deepEqual(general.filterContext('["CERT"]', ''), { area: 'CERT' });
+  assert.deepEqual(general.filterContext('', '["CERT","SITE"]'), { area: 'CERT', group: 'SITE' }, 'group chosen without area');
+  assert.deepEqual(general.filterContext('[null]', '[null,"SITE"]'), { area: null, group: 'SITE' });
+  assert.equal(pdf.pdfFilename(twin), 'Estadisticas de los enlaces y nodos noviembre del 2026.pdf');
+  const explorerPage = readFileSync(new URL('../src/private/reporteMensual/main.tsx', import.meta.url), 'utf8');
+  assert.ok(explorerPage.includes('pdf.exportPdf(shown, viewSelection(') && explorerPage.includes('MonthlyPdfExportMenu'),
+    'the export menu downloads the active view');
+  const routes = readFileSync(new URL('../src/routes/AppRoutes.tsx', import.meta.url), 'utf8');
+  assert.match(routes, /path="\/servicios\/orion\/reporte-mensual-general" element={<MonthlyReportRedirect \/>}/, 'old general URL redirects');
+  assert.doesNotMatch(routes, /OrionMonthlyAvailability/, 'no second monthly page');
+  console.log('OK   exportar PDF: tabla de la vista activa; gráficas opcionales, filtros validados y nombre de archivo');
 
   const file = process.argv[2];
   if (file) {
     const real = JSON.parse(readFileSync(file, 'utf8')).data;
     const areas = real.resumen.filter(s => s.nivel === 'AREA');
     const h1 = render(real, {});
-    assert.equal(ranking(h1), areas.length); assert.ok(rowKinds(h1).every(k => k === 'area'));
+    assert.equal(ranking(h1), areas.length);
+    assert.equal(rowKinds(h1).filter(k => k === 'area').length, areas.length);
+    assert.equal(rowKinds(h1).filter(k => k === 'group').length, real.resumen.filter(s => s.nivel === 'GRUPO').length);
+    assert.equal(rowKinds(h1).filter(k => k === 'node').length, real.nodos.length);
     const area = areas[0];
     const groups = real.resumen.filter(s => s.nivel === 'GRUPO' && s.area === area.area);
     const h2 = render(real, { area: area.area });
@@ -172,7 +213,7 @@ try {
     if (groups[0]) {
       const nodes = real.nodos.filter(n => n.area === area.area && n.grupo === groups[0].grupo);
       const h3 = render(real, { area: area.area, group: groups[0].grupo });
-      assert.equal(ranking(h3), nodes.length); assert.deepEqual(rowKinds(h3), ['area', 'group', ...nodes.map(() => 'node')]);
+      assert.equal(ranking(h3), 0); assert.deepEqual(rowKinds(h3), ['area', 'group', ...nodes.map(() => 'node')]);
     }
     const s = zoomedScale(buildView(real, {}).series);
     console.log(`OK   reporte ${real.mes}: ${areas.length} áreas, ${groups.length} grupos en ${area.area ?? 'Sin área'}; escala ${s ? `${s.lower}–100%` : 'completa'}`);

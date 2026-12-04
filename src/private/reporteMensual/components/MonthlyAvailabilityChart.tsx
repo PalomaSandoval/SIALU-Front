@@ -2,14 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { chartRows, dayText, formatPercent, seriesKey, zoomScales } from './monthlyExplorer.ts';
-import type { DayState, Series } from './monthlyExplorer.ts';
+import { chartRows, dayText, formatPercent, seriesKey, zoomScales } from '../monthlyExplorer.ts';
+import type { DayState, Series } from '../monthlyExplorer.ts';
 
-/** Fixed categorical order (validated for color-vision deficiencies on adjacent pairs). Never reordered by value. */
-const COLORS = ['#235fbd', '#bd4a27', '#793bb2', '#087c80', '#ad356a', '#8b6500', '#b62d3b', '#347845'];
-/** Past eight lines the hue repeats, so the stroke changes: identity is color + dash, never a generated hue. */
+/** Fixed categorical order shared with the PDF report. Never reordered by value. */
+const COLORS = ['#374E55', '#DF8F44', '#00A1D5', '#B24745', '#79AF97', '#6A6599', '#80796B'];
+/** Past seven lines the hue repeats, so the stroke changes: identity is color + dash. */
 const DASHES = [undefined, '7 4', '2 3'];
-export const seriesColor = (index: number, muted = false) => muted ? '#93a1b1' : COLORS[index % COLORS.length];
+export const seriesColor = (index: number, muted = false, name = '') => {
+  if (muted) return '#93a1b1';
+  return /\bdrt\b.*telefon[ií]a/i.test(name)
+    ? '#C0267A'
+    : COLORS[index % COLORS.length];
+};
 export const seriesDash = (index: number) => DASHES[Math.floor(index / COLORS.length) % DASHES.length];
 
 /** Plot geometry: needed to turn the pointer's height into a % and find the nearest line. */
@@ -18,9 +23,9 @@ const Y_AXIS_WIDTH = 60;
 const X_AXIS_HEIGHT = 46;
 
 /** Short swatch used by the ranking, tooltip and table. */
-export function Swatch({ index, muted = false }: { index: number; muted?: boolean }) {
+export function Swatch({ index, muted = false, name = '' }: { index: number; muted?: boolean; name?: string }) {
   return <svg className="omx-swatch" width="26" height="12" viewBox="0 0 26 12" aria-hidden="true">
-    <line x1="1" x2="25" y1="6" y2="6" stroke={seriesColor(index, muted)} strokeWidth="2" strokeDasharray={seriesDash(index)} />
+    <line x1="1" x2="25" y1="6" y2="6" stroke={seriesColor(index, muted, name)} strokeWidth="2" strokeDasharray={seriesDash(index)} />
   </svg>;
 }
 
@@ -46,9 +51,9 @@ export function MonthlyAvailabilityChart({ series, states, monthLabel, label, he
   const [pointerY, setPointerY] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { setSelected(undefined); setHoveredLegend(null); setHoverDay(null); setStepsOut(0); }, [series]);
-  const ranked = useMemo(() => series.map((item, index) => ({ item, index, muted: !item.points.some(point => point.value !== null && point.value < 100000) }))
+  const ranked = useMemo(() => series.map((item, index) => ({ item, index }))
     .sort((a, b) => (a.item.monthly ?? Infinity) - (b.item.monthly ?? Infinity) || a.item.name.localeCompare(b.item.name, 'es')), [series]);
-  const defaultFocus = ranked.find(entry => !entry.muted)?.index ?? null;
+  const defaultFocus = ranked.find(entry => entry.item.monthly !== null)?.index ?? null;
   const hasGap = series.some(item => item.points.some((point, index) => point.value === null && point.state !== 'futuro'
     && item.points.slice(0, index).some(previous => previous.value !== null)
     && item.points.slice(index + 1).some(next => next.value !== null)));
@@ -92,8 +97,8 @@ export function MonthlyAvailabilityChart({ series, states, monthLabel, label, he
     return <div className="omx-tooltip">
       <span className="omx-tooltip-day">Día {day} de {monthLabel}{state === 'en_curso' ? ' · en curso (parcial)' : ''}</span>
       {state === 'futuro' ? <span>Aún no transcurre</span> : <>
-        {main && <span className="omx-tooltip-row is-main"><Swatch index={main.i} muted={active !== main.i} /><b>{main.s.name}</b><strong>{dayText(main.s.points[day - 1])}</strong></span>}
-        {others.map(x => <span key={x.i} className="omx-tooltip-row"><Swatch index={x.i} muted={active !== x.i} /><b>{x.s.name}</b><strong>{formatPercent(x.v)}</strong></span>)}
+        {main && <span className="omx-tooltip-row is-main"><Swatch index={main.i} muted={active !== main.i} name={main.s.name} /><b>{main.s.name}</b><strong>{dayText(main.s.points[day - 1])}</strong></span>}
+        {others.map(x => <span key={x.i} className="omx-tooltip-row"><Swatch index={x.i} muted={active !== x.i} name={x.s.name} /><b>{x.s.name}</b><strong>{formatPercent(x.v)}</strong></span>)}
       </>}
     </div>;
   }
@@ -126,13 +131,13 @@ export function MonthlyAvailabilityChart({ series, states, monthLabel, label, he
           <CartesianGrid vertical={false} stroke="#e6e9ee" />
           <XAxis dataKey="day" type="number" domain={[0.5, days + 0.5]} ticks={states.map((_, i) => i + 1)} interval="preserveStartEnd" minTickGap={6}
             tick={{ fontSize: 11, fill: '#6b7685' }} tickLine={{ stroke: '#c4cbd4' }} axisLine={{ stroke: '#c4cbd4' }} height={X_AXIS_HEIGHT}
-            label={{ value: `Día de ${monthLabel}`, position: 'insideBottom', offset: 0, fontSize: 12, fill: '#6b7685' }} />
+            label={{ value: `Días de ${monthLabel}`, position: 'insideBottom', offset: 0, fontSize: 12, fill: '#6b7685' }} />
           <YAxis type="number" domain={[scale.lower, yMax]} ticks={scale.ticks} allowDataOverflow tickFormatter={tickText} width={Y_AXIS_WIDTH}
             tick={{ fontSize: 11, fill: '#6b7685' }} tickLine={false} axisLine={{ stroke: '#c4cbd4' }} />
           <Tooltip content={TooltipBody} cursor={{ stroke: '#8995a3', strokeDasharray: '3 3' }} isAnimationActive={false}
             allowEscapeViewBox={{ x: false, y: true }} wrapperStyle={{ zIndex: 5, outline: 'none' }} />
           {series.map((s, i) => <Line key={s.key} type="linear" dataKey={seriesKey(i)} name={s.name} connectNulls={false} isAnimationActive={false}
-            stroke={seriesColor(i, active !== i)} strokeDasharray={seriesDash(i)} strokeWidth={active === i ? 3 : 2}
+            stroke={seriesColor(i, active !== i, s.name)} strokeDasharray={seriesDash(i)} strokeWidth={active === i ? 3 : 2}
             strokeOpacity={active === i ? 1 : 0.75} dot={false} activeDot={{ r: 5 }} />)}
         </LineChart>
       </ResponsiveContainer>
@@ -143,14 +148,19 @@ export function MonthlyAvailabilityChart({ series, states, monthLabel, label, he
     </div>
     <aside className="omx-ranking" aria-label="Disponibilidad mensual por serie, de menor a mayor">
       <h3>{series.length === 1 ? 'Disponibilidad mensual' : 'De menor a mayor disponibilidad'}</h3>
-      <ol>{ranked.map(({ item, index }) => <li key={item.key}>
-        <button type="button" aria-pressed={active === index} onPointerEnter={() => setHoveredLegend(index)} onPointerLeave={() => setHoveredLegend(null)}
+      <ol>{ranked.map(({ item, index }) => {
+        const color = seriesColor(index, false, item.name);
+        const focused = active === index;
+        return <li key={item.key}>
+        <button type="button" aria-pressed={focused}
+          style={focused ? { backgroundColor: `color-mix(in srgb, ${color} 14%, white)`, borderColor: `color-mix(in srgb, ${color} 45%, white)` } : undefined}
+          onPointerEnter={() => setHoveredLegend(index)} onPointerLeave={() => setHoveredLegend(null)}
           onFocus={() => setHoveredLegend(index)} onBlur={() => setHoveredLegend(null)}
           onClick={() => setSelected(value => (value === undefined ? defaultFocus : value) === index ? null : index)}>
-          <Swatch index={index} muted={active !== index} /><span className="omx-ranking-name">{item.name}</span>
-          <strong style={active === index ? { color: seriesColor(index) } : undefined}>{item.monthly === null ? 's/d' : formatPercent(item.monthly)}</strong>
+          <Swatch index={index} muted={!focused} name={item.name} /><span className="omx-ranking-name" style={focused ? { color } : undefined}>{item.name}</span>
+          <strong style={focused ? { color } : undefined}>{item.monthly === null ? 's/d' : formatPercent(item.monthly)}</strong>
         </button>
-      </li>)}</ol>
+      </li>})}</ol>
     </aside>
     </div>
     <ul className="omx-legend omx-chart-notes" aria-label="Cómo leer la gráfica">

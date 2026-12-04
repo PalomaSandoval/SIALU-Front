@@ -1,11 +1,9 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthProvider.tsx';
-import { ApiError, request } from '../../services/api.ts';
-import { MonthlyPdfExportDialog } from './MonthlyPdfExportDialog.tsx';
-import '../catalogos/catalog-admin.css';
-import './orion-monthly-availability.css';
+import type { Context } from '../monthlyExplorer.ts';
+import { MonthlyGroupBars } from './MonthlyGroupBars.tsx';
+import '../../catalogos/catalog-admin.css';
+import '../orion-monthly-availability.css';
 
 type DayInfo = { dia: number; estado: 'completo' | 'en_curso' | 'futuro' };
 /** Percentages arrive as strings with three decimals ("44.220"); null = no records («s/d»). */
@@ -24,16 +22,12 @@ export type Report = {
   calculo: null | Calculation;
   dias: DayInfo[]; resumen: Summary[]; nodos: NodeRow[];
 };
-type Months = { primer_mes: string; mes_actual: string };
 
 const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MONTH_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-const localTime = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
 const localTime24 = new Intl.DateTimeFormat('es-MX', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const when = (iso: string | null) => iso ? localTime.format(new Date(iso)) : '—';
 /** "2026-11-23 14:45:59" (Orion local time, as stored) → "23/11/2026 14:45". */
 const orionTime = (local: string) => `${local.slice(8, 10)}/${local.slice(5, 7)}/${local.slice(0, 4)} ${local.slice(11, 16)}`;
-const BASE = '/monitoreo/disponibilidad/reporte-mensual';
 const GROUP_SEPARATOR = '\u001f';
 const groupKey = (area: string | null, grupo: string | null) => `${area ?? '(sin área)'}${GROUP_SEPARATOR}${grupo ?? '(sin grupo)'}`;
 const areaKey = (area: string | null) => JSON.stringify([area]);
@@ -46,13 +40,6 @@ export const percent = (value: string | null, none: string) => value === null ? 
 const tablePercent = (value: string | null) => percent(value, 'Sin datos');
 const availabilityClass = (value: string | null) => value === '100.000' ? ' is-full' : value === '0.000' ? ' is-unavailable' : '';
 const counts = (s: Summary) => [`${s.con_datos} de ${s.total_nodos} nodos con registros`, s.sin_datos ? `${s.sin_datos} sin datos` : ''].filter(Boolean).join(' · ');
-
-// Before the first answer of the API: Orion's local time is UTC-6 in this installation.
-function fallbackMonth(offset: number): string {
-  const now = new Date(Date.now() - 6 * 3600 * 1000);
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
 
 export function MonthPicker({ value, min, max, onChange }: { value: string; min: string; max: string; onChange: (month: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -102,13 +89,6 @@ export function MonthPicker({ value, min, max, onChange }: { value: string; min:
     </div>}
   </div>;
 }
-function errorText(reason: unknown, fallback: string): string {
-  if (!(reason instanceof ApiError)) return reason instanceof Error ? reason.message : fallback;
-  if (reason.status === 0) return 'No se pudo conectar con SIALU API.';
-  if (reason.status === 401 || reason.status === 419) return 'Tu sesión de SIALU expiró. Vuelve a iniciar sesión.';
-  return reason.message || fallback;
-}
-
 function DayCell({ value, info }: { value: string | null | undefined; info: DayInfo | undefined }) {
   if (value === null || value === undefined) {
     const title = info?.estado === 'futuro' ? 'El día aún no transcurre' : 'Sin registros de Orion.ResponseTime este día';
@@ -123,10 +103,24 @@ function DayCell({ value, info }: { value: string | null | undefined; info: DayI
     title={info?.estado === 'en_curso' ? 'Día en curso: valor parcial hasta la consulta' : `Disponibilidad del día: ${availability}%`}>{n === 100 ? '' : display}</td>;
 }
 
-/** The report of a month with a calculation: figures, legend and table (also rendered by scripts/check-monthly-report.mjs). */
-export function MonthlyReportTable({ report, calculo, isAdmin = false }: { report: Report; calculo: Calculation; isAdmin?: boolean }) {
+/** The area / group a filter of the table names, as the explorer's context («Exportar PDF» exports that view). */
+export function filterContext(area: string, group: string): Context {
+  if (group) { const [a, g] = JSON.parse(group) as [string | null, string | null]; return { area: a, group: g }; }
+  return area ? { area: (JSON.parse(area) as [string | null])[0] } : {};
+}
+
+/**
+ * Shared types, month picker and the complete per-node table of the monthly report. The page that showed this table
+ * («Reporte general») was merged into «Reporte mensual» (OrionMonthlyExplorer.tsx); the table stays because
+ * scripts/check-monthly-report.mjs uses it to compare screen cells with the PDF.
+ */
+/** The report of a month with a calculation: figures, legend and table. */
+export function MonthlyReportTable({ report, calculo, isAdmin = false, onFiltersChange }: {
+  report: Report; calculo: Calculation; isAdmin?: boolean; onFiltersChange?: (context: Context) => void;
+}) {
   const [selectedArea, setSelectedArea] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('');
+  useEffect(() => { onFiltersChange?.(filterContext(selectedArea, selectedGroup)); }, [selectedArea, selectedGroup, onFiltersChange]);
   const areas = report.resumen.filter(s => s.nivel === 'AREA');
   const groups = report.resumen.filter(s => s.nivel === 'GRUPO' && (!selectedArea || areaKey(s.area) === selectedArea));
   const visibleSummaries = filterMonthlySummaries(report.resumen, selectedArea, selectedGroup);
@@ -152,6 +146,7 @@ export function MonthlyReportTable({ report, calculo, isAdmin = false }: { repor
       </div>}
     </section>
     {!calculo.integridad_verificada && <p className="omd-error">El contenido guardado no coincide con su huella; no se puede exportar.</p>}
+    <MonthlyGroupBars report={report} />
     <div className="omd-filters" aria-label="Filtrar tabla por área y grupo">
       <label>Área<select value={selectedArea} onChange={e => { setSelectedArea(e.target.value); setSelectedGroup(''); }}>
         <option value="">Todas las áreas</option>
@@ -179,7 +174,7 @@ export function MonthlyReportTable({ report, calculo, isAdmin = false }: { repor
           <tr className={s.nivel === 'AREA' ? 'omd-area' : 'omd-group'}>
             <td className="omd-sticky omd-c1">{s.area ?? 'Sin área'}</td>
             <td className="omd-sticky omd-c2">{s.nivel === 'AREA' ? '' : s.grupo ?? 'Sin grupo'}</td>
-            <td className="omd-sticky omd-c3">{s.nivel === 'AREA' ? 'Resumen del área' : 'Resumen del grupo'}<small>{counts(s)}</small></td>
+            <td className="omd-sticky omd-c3">{s.nivel === 'AREA' ? '' : 'Resumen del grupo'}<small>{counts(s)}</small></td>
             {days.map(d => <DayCell key={d} value={s.caida_por_dia[String(d)]} info={info.get(d)} />)}
             <td className={`omd-pct${availabilityClass(s.disponibilidad)}`}>{tablePercent(s.disponibilidad)}</td>
           </tr>
@@ -195,81 +190,4 @@ export function MonthlyReportTable({ report, calculo, isAdmin = false }: { repor
     </table></div>
     {isAdmin && warnings.length > 0 && <ul className="omd-legend">{warnings.map(w => <li key={w}>{w}</li>)}</ul>}
   </>;
-}
-
-/** Orion → Reporte mensual: availability % per day and month, from Orion.ResponseTime. */
-export default function OrionMonthlyAvailability() {
-  const { session } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedMonth = searchParams.get('mes');
-  const linkedMonth = requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : null;
-  const isAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
-  const [months, setMonths] = useState<Months | null>(null);
-  const [month, setMonth] = useState(() => linkedMonth ?? fallbackMonth(-1));
-  const [report, setReport] = useState<Report | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  useEffect(() => { if (linkedMonth) setMonth(linkedMonth); }, [linkedMonth]);
-
-  const loadMonths = useCallback(() => {
-    request<{ data: Months }>(`${BASE}/meses`).then(({ data }) => {
-      setMonths(data);
-      setMonth(current => current < data.primer_mes ? data.primer_mes : current > data.mes_actual ? data.mes_actual : current);
-    }).catch(() => undefined);
-  }, []);
-  useEffect(loadMonths, [loadMonths]);
-
-  const load = useCallback((signal?: AbortSignal, quiet = false) => {
-    if (!quiet) { setLoading(true); setError(''); }
-    request<{ data: Report }>(`${BASE}/meses/${month}`, { signal })
-      .then(data => setReport(data.data))
-      .catch(reason => { if (!signal?.aborted && !quiet) { setReport(null); setError(errorText(reason, 'No se pudo obtener el reporte.')); } })
-      .finally(() => { if (!signal?.aborted && !quiet) setLoading(false); });
-  }, [month]);
-
-  useEffect(() => { const c = new AbortController(); load(c.signal); return () => c.abort(); }, [load]);
-
-  // While a calculation of this month is pending or running, refresh quietly so the report appears when ready.
-  const working = report?.mes === month && report.solicitud !== null;
-  useEffect(() => {
-    if (!working) return;
-    const id = window.setInterval(() => { load(undefined, true); loadMonths(); }, 10000);
-    return () => window.clearInterval(id);
-  }, [working, load, loadMonths]);
-
-  const shown = report && report.mes === month ? report : null;
-  const canExport = !!shown?.calculo && shown.calculo.integridad_verificada;
-
-  return <section className="network-admin orion-monthly">
-    <header>
-      <h1>Reporte General mensual de disponibilidad</h1>
-      <button type="button" className="omd-export" onClick={() => setExportOpen(true)} disabled={loading || !canExport} aria-haspopup="dialog"
-        title={canExport ? `Elige qué exportar del reporte de ${shown?.mes} en PDF` : 'Todavía no hay un reporte de este mes'}>Exportar PDF</button>
-    </header>
-
-    <div className="omd-toolbar">
-      <MonthPicker value={month} min={months?.primer_mes ?? '2025-12'} max={months?.mes_actual ?? fallbackMonth(0)}
-        onChange={next => { setMonth(next); setSearchParams({ mes: next }); }} />
-    </div>
-
-    {error && <p role="alert" className="omd-error">{error}</p>}
-    {loading && <p role="status">Cargando…</p>}
-
-    {shown && <>
-      {shown.estado_mes === 'provisional' && shown.calculo && <div className="omd-state is-provisional" role="status">
-        <strong>Mes en curso</strong>
-        <span>Datos hasta el {orionTime(shown.calculo.periodo.local_hasta)}{shown.mes_en_curso ? '; los valores cambiarán.' : '; el cálculo del mes completo está pendiente.'}</span>
-      </div>}
-      {shown.estado_mes === 'sin_calculo' && <div className="omd-state is-sin_calculo" role="status">
-        <strong>Sin calcular</strong>
-        <span>{shown.solicitud ? `El cálculo está ${shown.solicitud.estado === 'en_proceso' ? 'en proceso' : 'pendiente'}; aparecerá aquí en cuanto termine.`
-          : 'Este mes todavía no se ha calculado. SIALU lo calcula automáticamente.'}</span>
-        {shown.ultimo_fallo && <span className="omd-error">Último intento fallido ({when(shown.ultimo_fallo.fin)}): {shown.ultimo_fallo.motivo}</span>}
-      </div>}
-
-      {shown.calculo && <MonthlyReportTable key={shown.mes} report={shown} calculo={shown.calculo} isAdmin={isAdmin} />}
-      {exportOpen && shown.calculo && <MonthlyPdfExportDialog key={shown.mes} report={shown} onClose={() => setExportOpen(false)} onStale={() => load()} />}
-    </>}
-  </section>;
 }

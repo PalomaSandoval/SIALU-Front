@@ -11,7 +11,7 @@ import { createServer } from 'vite';
 //       must be exactly the PDF's.
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
-  const { MonthlyReportTable } = await server.ssrLoadModule('/src/private/servicios/OrionMonthlyAvailability.tsx');
+  const { MonthlyReportTable } = await server.ssrLoadModule('/src/private/reporteMensual/components/OrionMonthlyAvailability.tsx');
   const [reportFile, pdfFile] = process.argv.slice(2);
   const report = reportFile ? JSON.parse(readFileSync(reportFile, 'utf8')).data : example();
   const html = renderToStaticMarkup(createElement(MonthlyReportTable, { report, calculo: report.calculo }));
