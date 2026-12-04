@@ -390,6 +390,8 @@
 .monitoring-page .monitoring-header { gap: 12px; padding: 0 0 16px; }
 .monitoring-page .monitoring-header .monitoring-heading h1 { font-size: clamp(24px, 2.5vw, 30px); }
 .monitoring-page > .threat-severity { margin-top: 0; }
+/* «Disponibilidad diaria por área» del mes anterior: el componente y los estilos de Reporte mensual, sin el relleno de página. */
+.monitoring-page > .monitoring-availability.network-admin { padding: 0; background: transparent; }
 
 /* Actividad de Orion: registro de eventos con el mismo encabezado y escala que "Severidad de amenazas". */
 .orion-card {
@@ -467,6 +469,8 @@
   .monitoring-page > .threat-severity .threat-severity-body { grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
   .monitoring-page > .threat-severity .threat-severity-chart { width: 130px; }
   .monitoring-page > .threat-severity .threat-legend-row { gap: 8px; padding: 5px 4px; font-size: 12px; }
+  .monitoring-availability .omx-card { break-inside: avoid; }
+  .monitoring-availability .omx-chart-actions { display: none !important; }
   .orion-card, .threat-severity-card { break-inside: avoid; padding: 14px 16px !important; }
   .orion-card-header a, .threat-severity-header a, .monitoring-period-controls { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

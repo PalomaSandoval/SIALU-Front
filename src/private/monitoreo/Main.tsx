@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, FileDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import ThreatSeverityPanel from './ThreatSeverityPanel.tsx';
+import PreviousMonthAreasChart from '../reporteMensual/components/PreviousMonthAreasChart.tsx';
 import './monitoreo.css';
 
 const periods = [
@@ -102,6 +103,7 @@ export default function MonitoreoMain() {
         </button>
       </div>
     </header>
+    <PreviousMonthAreasChart />
     <ThreatSeverityPanel period={threatPeriod} scope={threatDays} controls={periodControls} />
   </section>;
 }
