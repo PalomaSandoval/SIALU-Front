@@ -94,6 +94,7 @@ export default function Sidebar({ open, mobile, onToggle, onNavigate }: { open: 
   return <aside id="private-sidebar" className={`private-sidebar${open ? ' is-open' : mobile ? ' is-mobile-closed' : ' is-collapsed'}`} inert={mobile && !open}>
     <div className="sidebar-brand">
       <Link to="/" className="sidebar-brand-link" aria-label="SIALU · Inicio" title={!open ? 'SIALU · Inicio' : undefined} onClick={onNavigate}>
+        <img src="/images/navbarUACH.png" alt="" />
         <img src="/images/loginCERT.png" alt="" />
         <span>SIALU</span>
       </Link>

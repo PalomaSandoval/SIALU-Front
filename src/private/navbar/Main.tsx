@@ -6,14 +6,13 @@ import { menuPages } from '../sidebar/menu.ts';
 import UserMenu from './components/UserMenu.tsx';
 
 export default function Navbar({ onToggle, expanded }: { onToggle: () => void; expanded: boolean }) {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const { session } = useAuth();
   const canAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
   const pages = menuPages().filter(page => canAdmin || (!page.path.startsWith('/catalogos/') && page.path !== '/consultas/eventos'));
   const current = pages.find(page => page.path === pathname);
-  const isGeneralMonthlyReport = pathname === '/servicios/orion/reporte-mensual-general';
-  const title = isGeneralMonthlyReport ? 'Reporte General' : pathname === '/' ? 'Resumen' : pathname === '/monitoreo/amenazas' ? 'Amenazas por severidad' : pathname === '/monitoreo/amenazas/ficha' ? 'Ficha de amenaza' : current?.title || 'Página';
-  const sections = isGeneralMonthlyReport ? ['Orion'] : current?.section.split(' / ').filter(label => label && label !== 'Servicios') ?? [];
+  const title = pathname === '/' ? 'Resumen' : pathname === '/monitoreo/amenazas' ? 'Amenazas por severidad' : pathname === '/monitoreo/amenazas/ficha' ? 'Ficha de amenaza' : current?.title || 'Página';
+  const sections = current?.section.split(' / ').filter(label => label && label !== 'Servicios') ?? [];
   const breadcrumbs = [
     { label: 'Inicio', to: '/' },
     ...sections.map(label => ({
@@ -23,7 +22,6 @@ export default function Navbar({ onToggle, expanded }: { onToggle: () => void; e
         : label === 'Palo Alto' ? '/servicios/palo-alto'
         : '/servicios/orion',
     })),
-    ...(isGeneralMonthlyReport ? [{ label: 'Reporte Mensual', to: `/servicios/orion/reporte-mensual${search}` }] : []),
   ];
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
