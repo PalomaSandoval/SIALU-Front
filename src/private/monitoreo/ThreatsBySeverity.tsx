@@ -3,6 +3,7 @@ import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
 import { request } from '../../services/api.ts';
+import { threatPeriodSearch } from './useThreatPeriod.tsx';
 import './monitoreo.css';
 
 type SeverityKey = 'critica' | 'alta' | 'media' | 'baja' | 'informativa' | 'sin_clasificar';
@@ -31,7 +32,7 @@ const subtypeLabel = (value: string | null) => value === null ? 'Sin subtipo' : 
 const threatLabel = (threat: Threat) => threat.nombre ?? (threat.threat_id ? `ID ${threat.threat_id}` : 'Amenaza sin identificar');
 const compareText = (a: string | null, b: string | null) => (a ?? '￿').localeCompare(b ?? '￿', 'es', { sensitivity: 'base' });
 
-// Opened from the dashboard severity chart; keeps its severity and period in the URL so returning restores both.
+// Opened from the severity chart (dashboard or Palo Alto page); keeps its severity and period in the URL so returning restores both.
 export default function ThreatsBySeverity() {
   const { session } = useAuth();
   // The event query is restricted to administrators, so only they get links to individual events.
@@ -80,7 +81,8 @@ export default function ThreatsBySeverity() {
   // A threat can only repeat across subtypes, so the distinct count over every subtype dedupes by key.
   const distinctThreats = subtypeFilter === undefined ? new Set(threats.map(threat => threat.clave)).size : threats.length;
   const maxEvents = Math.max(1, ...(data?.subtipos.map(item => item.eventos) ?? []));
-  const backUrl = `/${periodo === 'today' ? '' : `?${periodQuery}`}`;
+  // Back to the general Palo Alto page, with the same period.
+  const backUrl = `/monitoreo/amenazas${threatPeriodSearch({ periodo, desde: params.get('desde'), hasta: params.get('hasta') })}`;
   const severityName = data?.severidad.nombre ?? (validSeverity ? { critica: 'Crítica', alta: 'Alta', media: 'Media', baja: 'Baja', informativa: 'Informativa', sin_clasificar: 'Sin clasificar' }[severity] : '');
 
   function toggleSubtype(value: string | null) {
@@ -116,15 +118,15 @@ export default function ThreatsBySeverity() {
     aria-busy={validSeverity && !data && !error}>
     <header className="monitoring-header">
       <div className="monitoring-heading">
-        <Link className="monitoring-eyebrow threat-detail-back" to={backUrl}><ArrowLeft size={14} aria-hidden="true" /> Resumen</Link>
+        <Link className="monitoring-eyebrow threat-detail-back" to={backUrl}><ArrowLeft size={14} aria-hidden="true" /> Severidad de amenazas</Link>
         <h1 id="threat-detail-title">Amenazas por severidad{severityName && <>: <span className="threat-detail-severity">{severityName}</span></>}</h1>
         <p>{data ? <>Eventos de amenaza de Palo Alto del {data.desde === data.hasta ? day(data.desde) : `${day(data.desde)} al ${day(data.hasta)}`} (días en UTC)</> : validSeverity ? 'Consultando periodo…' : ''}</p>
       </div>
     </header>
 
     {!validSeverity ? <div className="threat-severity-card device-status-error" role="alert">
-      <p>La severidad indicada no es válida. Vuelve al resumen y elige una severidad de la gráfica.</p>
-      <Link to={backUrl}>Volver al resumen</Link>
+      <p>La severidad indicada no es válida. Vuelve a la severidad de amenazas y elige una severidad de la gráfica.</p>
+      <Link to={backUrl}>Volver a la severidad de amenazas</Link>
     </div> : error ? <div className="threat-severity-card device-status-error" role="alert">
       <p>{error}</p>
       <button type="button" onClick={() => setReload(value => value + 1)}>Reintentar</button>

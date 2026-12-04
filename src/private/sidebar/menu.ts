@@ -2,7 +2,7 @@ import { Database, House, Layers, Search } from 'lucide-react';
 import type { MenuItem } from './components/MenuGroup.tsx';
 
 export const menu: MenuItem[] = [
-  { label: 'Monitoreo', path: '/', icon: House },
+  { label: 'Dashboard', path: '/', icon: House },
   { label: 'Administración', icon: Database, children: [
     { label: 'Fuentes de datos', path: '/catalogos/fuentes' },
     { label: 'Ubicaciones y dependencias', path: '/catalogos/ubicaciones' },
@@ -23,15 +23,11 @@ export const menu: MenuItem[] = [
       { label: 'Reporte mensual', path: '/servicios/orion/reporte-mensual' },
     ] },
     { label: 'Palo Alto', children: [
-      { label: 'Resumen', path: '/servicios/palo-alto' },
-      { label: 'Detecciones', path: '/servicios/palo-alto/detecciones' },
-      { label: 'Tráfico', path: '/servicios/palo-alto/trafico' },
-      { label: 'Amenazas', path: '/servicios/palo-alto/amenazas' },
+      { label: 'Severidad de amenazas', path: '/monitoreo/amenazas' },
     ] },
   ] },
   { label: 'Consultas', icon: Search, children: [
     { label: 'Eventos', path: '/consultas/eventos' },
-    { label: 'Por activo', path: '/consultas/activos' },
   ] },
 ];
 

@@ -4,24 +4,31 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
 import { menuPages } from '../sidebar/menu.ts';
 import UserMenu from './components/UserMenu.tsx';
+import { threatPeriodSearch } from '../monitoreo/useThreatPeriod.tsx';
 
 export default function Navbar({ onToggle, expanded }: { onToggle: () => void; expanded: boolean }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { session } = useAuth();
   const canAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
   const pages = menuPages().filter(page => canAdmin || (!page.path.startsWith('/catalogos/') && page.path !== '/consultas/eventos'));
   const current = pages.find(page => page.path === pathname);
-  const title = pathname === '/' ? 'Resumen' : pathname === '/monitoreo/amenazas' ? 'Amenazas por severidad' : pathname === '/monitoreo/amenazas/ficha' ? 'Ficha de amenaza' : current?.title || 'Página';
+  const searchParams = new URLSearchParams(search);
+  // /monitoreo/amenazas is the general Palo Alto page; with `severidad` it is the detail of one severity.
+  const severityDetail = pathname === '/monitoreo/amenazas' && searchParams.has('severidad');
+  const title = pathname === '/' ? 'Dashboard' : severityDetail ? 'Amenazas por severidad' : pathname === '/monitoreo/amenazas/ficha' ? 'Ficha de amenaza' : current?.title || 'Página';
   const sections = current?.section.split(' / ').filter(label => label && label !== 'Servicios') ?? [];
-  const breadcrumbs = [
-    { label: 'Inicio', to: '/' },
+  // The dashboard is the root: on / it is the only crumb, elsewhere it is the first link.
+  const breadcrumbs = pathname === '/' ? [] : [
+    { label: 'Dashboard', to: '/' },
     ...sections.map(label => ({
       label: label === 'Administración' ? 'Administración de catálogos' : label,
       to: label === 'Administración' ? '/catalogos/fuentes'
-        : label === 'Consultas' ? (canAdmin ? '/consultas/eventos' : '/consultas/activos')
-        : label === 'Palo Alto' ? '/servicios/palo-alto'
+        : label === 'Consultas' ? '/consultas/eventos'
+        : label === 'Palo Alto' ? '/monitoreo/amenazas'
         : '/servicios/orion',
     })),
+    // The detail returns to the general page with the same period.
+    ...(severityDetail ? [{ label: 'Severidad de amenazas', to: `/monitoreo/amenazas${threatPeriodSearch({ periodo: searchParams.get('periodo') ?? 'today', desde: searchParams.get('desde'), hasta: searchParams.get('hasta') })}` }] : []),
   ];
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -66,7 +73,7 @@ export default function Navbar({ onToggle, expanded }: { onToggle: () => void; e
         </div>
         <div className="navbar-search-results">
           {results.length ? results.map(page => <NavLink key={page.path} to={page.path} onClick={() => { setSearchOpen(false); setQuery(''); }}>
-            <span>{page.title}</span><small>{page.section || 'Monitoreo'}</small>
+            <span>{page.title}</span>{page.section && <small>{page.section}</small>}
           </NavLink>) : <p>No se encontraron páginas.</p>}
         </div>
       </div>

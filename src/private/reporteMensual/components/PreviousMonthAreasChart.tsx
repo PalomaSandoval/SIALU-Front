@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ApiError, request } from '../../../services/api.ts';
 import type { Report } from './OrionMonthlyAvailability.tsx';
 import { MonthlyAvailabilityChart } from './MonthlyAvailabilityChart.tsx';
@@ -54,12 +55,15 @@ export default function PreviousMonthAreasChart() {
   const view = useMemo(() => shown ? buildView(shown, {}) : null, [shown]);
   const states = useMemo(() => shown ? dayStates(shown) : [], [shown]);
   const label = monthName(month);
+  // Opens Reporte mensual on the same month this card shows.
+  const detail = <Link className="monitoring-detail-link" to={`/servicios/orion/reporte-mensual?${new URLSearchParams({ mes: month })}`}
+    aria-label={`Ver detalle del reporte mensual de ${label}`}>Ver detalle <span aria-hidden="true">→</span></Link>;
 
   const heading = <><h2 id="omx-chart-title">{AREAS_CHART_TITLE}</h2>
     <p><span className="omx-month-name">{label}</span>
       {shown?.provisional && <span className="omx-badge"><Clock size={13} aria-hidden="true" />Provisional</span>}</p></>;
   const message = (text: string, role: 'status' | 'alert' = 'status') => <>
-    <div className="omx-card-head"><div>{heading}</div></div>
+    <div className="omx-card-head"><div>{heading}</div>{detail}</div>
     <p className="omx-findings-empty" role={role}>{text}
       {role === 'alert' && <> <button type="button" onClick={() => setAttempt(a => a + 1)}>Reintentar</button></>}</p>
   </>;
@@ -71,7 +75,7 @@ export default function PreviousMonthAreasChart() {
         : !shown ? message(report.solicitud ? `El cálculo de ${label} está ${report.solicitud.estado === 'en_proceso' ? 'en proceso' : 'pendiente'}; aparecerá aquí en cuanto termine.`
           : `${label[0].toUpperCase()}${label.slice(1)} todavía no se ha calculado.`)
         : view && view.series.length ? <MonthlyAvailabilityChart series={view.series} states={states} monthLabel={monthOnly(month)}
-          label={`${AREAS_CHART_TITLE}, ${label}`} heading={heading} />
+          label={`${AREAS_CHART_TITLE}, ${label}`} heading={heading} link={detail} />
         : message('No hay áreas en este reporte.')}
     </div>
   </section>;

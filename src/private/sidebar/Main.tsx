@@ -10,11 +10,18 @@ interface SourceNavigationItem { id: number; nombre: string; icono_url: string }
 
 export const SOURCE_ICONS_UPDATED = 'sialu:source-icons-updated';
 
-function OrionSourceGroup({ source, expanded, onExpand, onNavigate }: {
-  source: SourceNavigationItem; expanded: boolean; onExpand: () => void; onNavigate: () => void;
+interface SourceLink { label: string; path: string }
+/** Services with their own pages: path prefix that opens the group, and its links. */
+const SOURCE_GROUPS: { match: RegExp; prefix: string; links: SourceLink[] }[] = [
+  { match: /orion/i, prefix: '/servicios/orion/', links: [{ label: 'Reporte mensual', path: '/servicios/orion/reporte-mensual' }] },
+  { match: /palo\s*alto/i, prefix: '/monitoreo/amenazas', links: [{ label: 'Severidad de amenazas', path: '/monitoreo/amenazas' }] },
+];
+
+function SourceGroup({ source, prefix, links, expanded, onExpand, onNavigate }: {
+  source: SourceNavigationItem; prefix: string; links: SourceLink[]; expanded: boolean; onExpand: () => void; onNavigate: () => void;
 }) {
   const { pathname } = useLocation();
-  const selected = pathname.startsWith('/servicios/orion/');
+  const selected = pathname.startsWith(prefix);
   const [open, setOpen] = useState(selected);
   const panelId = useId();
 
@@ -30,8 +37,8 @@ function OrionSourceGroup({ source, expanded, onExpand, onNavigate }: {
     <div id={panelId} className={`sidebar-nav-panel${expanded && open ? ' is-open' : ''}`}
       aria-hidden={!(expanded && open)} inert={!(expanded && open)}>
       <div className="sidebar-nav-panel-inner"><div className="sidebar-nav-children">
-        <NavLink to="/servicios/orion/reporte-mensual" onClick={onNavigate}
-          className={({ isActive }) => `sidebar-nav-link${isActive ? ' is-active' : ''}`}>Reporte mensual</NavLink>
+        {links.map(link => <NavLink key={link.path} to={link.path} onClick={onNavigate}
+          className={({ isActive }) => `sidebar-nav-link${isActive ? ' is-active' : ''}`}>{link.label}</NavLink>)}
       </div></div>
     </div>
   </div>;
@@ -75,10 +82,8 @@ export default function Sidebar({ open, mobile, onToggle, onNavigate }: { open: 
   const [sources, setSources] = useState<SourceNavigationItem[]>([]);
   const { session } = useAuth();
   const canAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
-  const navigation = menu.filter(item => item.label !== 'Servicios' && (canAdmin || item.label !== 'Administración')).map(item =>
-    item.label === 'Consultas' && !canAdmin
-      ? { ...item, children: item.children?.filter(child => child.path !== '/consultas/eventos') }
-      : item);
+  // Administración and Consultas (only «Eventos») are for administrators.
+  const navigation = menu.filter(item => item.label !== 'Servicios' && (canAdmin || (item.label !== 'Administración' && item.label !== 'Consultas')));
   const loadSources = useCallback(() => {
     void request<{ data: SourceNavigationItem[] }>('/fuentes-navegacion')
       .then(result => setSources(result.data))
@@ -110,14 +115,17 @@ export default function Sidebar({ open, mobile, onToggle, onNavigate }: { open: 
       {sources.length > 0 && <div className="sidebar-bottom">
         <nav className="source-navigation" aria-label="Servicios">
           <div className="sidebar-section-label">SERVICIOS</div>
-          {sources.map(source => /orion/i.test(source.nombre)
-            ? <OrionSourceGroup key={source.id} source={source} expanded={open} onExpand={onToggle} onNavigate={onNavigate} />
+          {sources.map(source => {
+            const group = SOURCE_GROUPS.find(item => item.match.test(source.nombre));
+            return group
+            ? <SourceGroup key={source.id} source={source} prefix={group.prefix} links={group.links} expanded={open} onExpand={onToggle} onNavigate={onNavigate} />
             : <button key={source.id} type="button" className="source-navigation-item"
               aria-label={`Aplicación ${source.nombre}; página próximamente`}
               title={`${source.nombre} · Próximamente`}>
               <img src={source.icono_url} alt="" />
               <span>{source.nombre}</span>
-            </button>)}
+            </button>;
+          })}
         </nav>
       </div>}
     </div>

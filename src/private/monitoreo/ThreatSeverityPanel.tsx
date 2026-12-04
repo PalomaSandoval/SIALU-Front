@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useHref, useLinkClickHandler } from 'react-router-dom';
+import { Link, useHref, useLinkClickHandler, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
 import { request } from '../../services/api.ts';
+import { threatPeriodSearch } from './useThreatPeriod.tsx';
 
 type SeverityKey = 'critica' | 'alta' | 'media' | 'baja' | 'informativa' | 'sin_clasificar';
 type ThreatSeverity = {
@@ -42,6 +43,7 @@ function SvgLink({ to, label, onFocus, onBlur, children }: {
 // Owns the dashboard period selector (`controls`): counts only Palo Alto THREAT events (never Orion availability).
 export default function ThreatSeverityPanel({ period, scope, controls }: { period: ThreatPeriod; scope: string; controls: ReactNode }) {
   const { session } = useAuth();
+  const { pathname } = useLocation();
   const canQueryAll = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
   const [data, setData] = useState<ThreatSeverity | null>(null);
   const [error, setError] = useState('');
@@ -65,7 +67,11 @@ export default function ThreatSeverityPanel({ period, scope, controls }: { perio
     .map(key => ({ key, name: byKey.get(key)?.nombre ?? '', total: byKey.get(key)?.total ?? 0 }));
   const total = data?.total ?? 0;
   const describe = (row: typeof rows[number]) => `${row.name}: ${count.format(row.total)} (${percent.format(total ? row.total / total : 0)})`;
-  const allEventsUrl = data ? `/consultas/eventos?${new URLSearchParams({ tipo: 'THREAT', desde: data.desde, hasta: data.hasta })}` : '';
+  // On the dashboard «Ver detalle» opens the general severity page (open to every user) with the same period;
+  // on that page itself it keeps pointing to the THREAT events query (administrators only).
+  const onOverview = pathname === '/monitoreo/amenazas';
+  const detailLink = !onOverview ? `/monitoreo/amenazas${threatPeriodSearch(period)}`
+    : canQueryAll && data ? `/consultas/eventos?${new URLSearchParams({ tipo: 'THREAT', desde: data.desde, hasta: data.hasta })}` : '';
   const activeRow = rows.find(row => row.key === active && row.total > 0);
   const visibleRows = rows.filter(row => row.total > 0);
   let ringOffset = 0;
@@ -84,7 +90,7 @@ export default function ThreatSeverityPanel({ period, scope, controls }: { perio
           <h2 id="threat-severity-title">Severidad de amenazas</h2>
           <p className="threat-severity-scope">Palo Alto · {scope} (días UTC)</p>
         </div>
-        {canQueryAll && data && total > 0 && <Link to={allEventsUrl}>Ver detalle <span aria-hidden="true">→</span></Link>}
+        {detailLink && data && total > 0 && <Link className="monitoring-detail-link" to={detailLink}>Ver detalle <span aria-hidden="true">→</span></Link>}
       </header>
       {controls}
       {error ? <div className="device-status-error" role="alert">

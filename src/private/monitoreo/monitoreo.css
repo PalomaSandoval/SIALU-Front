@@ -186,8 +186,23 @@
 .threat-severity > .threat-severity-card { max-width: 680px; border-color: #e8e8ed; }
 .threat-severity-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .threat-severity-header h2 { margin: 0; color: var(--palette-editorialText); font-size: 15px; font-weight: 600; }
-.threat-severity-header a { color: var(--palette-editorialMuted); font-size: 12px; text-decoration: none; white-space: nowrap; }
-.threat-severity-header a:hover { color: var(--palette-editorialText); text-decoration: underline; }
+
+/* Enlaces «Ver detalle →» del dashboard (Severidad de amenazas y Disponibilidad diaria por área). */
+.monitoring-detail-link, .network-admin a.monitoring-detail-link {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 3px 10px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--palette-editorialPrimary); font-size: 12px; font-weight: 600; line-height: 1.4; text-decoration: none; white-space: nowrap;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.monitoring-detail-link span { transition: transform .15s; }
+.monitoring-detail-link:hover, .network-admin a.monitoring-detail-link:hover {
+  background: var(--palette-editorialTint); color: var(--palette-filterActive); text-decoration: underline; text-underline-offset: 2px;
+}
+.monitoring-detail-link:hover span { transform: translateX(2px); }
+.monitoring-detail-link:focus-visible, .network-admin a.monitoring-detail-link:focus-visible {
+  outline: 2px solid var(--palette-editorialPrimary); outline-offset: 2px; background: var(--palette-editorialTint); color: var(--palette-filterActive);
+}
+.omx-chart-link { display: flex; flex-basis: 100%; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .monitoring-detail-link, .monitoring-detail-link span { transition: none; } .monitoring-detail-link:hover span { transform: none; } }
 .threat-severity .threat-severity-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: center; gap: 20px; }
 .threat-severity .threat-severity-chart { width: 230px; max-width: 100%; }
 .threat-severity .threat-severity-chart svg { display: block; width: 100%; height: auto; }
@@ -472,7 +487,7 @@
   .monitoring-availability .omx-card { break-inside: avoid; }
   .monitoring-availability .omx-chart-actions { display: none !important; }
   .orion-card, .threat-severity-card { break-inside: avoid; padding: 14px 16px !important; }
-  .orion-card-header a, .threat-severity-header a, .monitoring-period-controls { display: none !important; }
+  .orion-card-header a, .threat-severity-header a, .monitoring-detail-link, .monitoring-period-controls { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

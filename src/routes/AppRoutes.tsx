@@ -20,7 +20,7 @@ import TrafficActionsMain from '../private/catalogos/acciones/Main.tsx';
 
 import EventQueriesMain from '../private/consultas/EventsMain.tsx';
 import MonitoreoMain from '../private/monitoreo/Main.tsx';
-import ThreatsBySeverity from '../private/monitoreo/ThreatsBySeverity.tsx';
+import PaloAltoThreats from '../private/monitoreo/PaloAltoThreats.tsx';
 import ThreatProfile from '../private/monitoreo/ThreatProfile.tsx';
 
 const pages: Record<string, React.ReactNode> = {
@@ -30,7 +30,7 @@ const pages: Record<string, React.ReactNode> = {
   '/servicios/orion/incidentes': <OrionIncidents />,
   '/servicios/orion/disponibilidad-nodos': <OrionNodeAvailability />,
   '/servicios/orion/reporte-mensual': <OrionMonthlyExplorer />,
-  '/servicios/palo-alto': <section><h1>Palo Alto</h1></section>,
+  '/monitoreo/amenazas': <PaloAltoThreats />,
   '/consultas/eventos': <EventQueriesMain />,
   '/catalogos/fuentes': <FuentesMain />,
   '/catalogos/ubicaciones': <LocationsMain />,
@@ -62,7 +62,6 @@ export default function AppRoutes() {
       <Route path="/servicios/orion/reporte-mensual-general" element={<MonthlyReportRedirect />} />
       <Route path="/servicios/orion/reporte-mensual-demo" element={<MonthlyReportRedirect />} />
       <Route path="/servicios/orion/disponibilidad" element={<OrionEventsRedirect />} />
-      <Route path="/monitoreo/amenazas" element={<ThreatsBySeverity />} />
       <Route path="/monitoreo/amenazas/ficha" element={<ThreatProfile />} />
       <Route path="/catalogos/severidad" element={<Navigate to="/catalogos/niveles" replace />} />
       {['areas', 'campus'].map(section => <Route key={section} path={`/catalogos/${section}`} element={<Navigate to={`/catalogos/ubicaciones?seccion=${section}`} replace />} />)}

@@ -65,7 +65,7 @@ export default function ThreatProfile() {
     aria-busy={!!threatId && !data && !error}>
     <header className="monitoring-header">
       <div className="monitoring-heading">
-        <Link className="monitoring-eyebrow threat-detail-back" to={backUrl}><ArrowLeft size={14} aria-hidden="true" /> {context.has('severidad') ? 'Amenazas por severidad' : 'Resumen'}</Link>
+        <Link className="monitoring-eyebrow threat-detail-back" to={backUrl}><ArrowLeft size={14} aria-hidden="true" /> {context.has('severidad') ? 'Amenazas por severidad' : 'Dashboard'}</Link>
         <h1 id="threat-profile-title">{observed?.nombre_log ?? (threatId ? `Amenaza ${threatId}` : 'Ficha de amenaza')}</h1>
         <p>{threatId && <>ThreatID {threatId} de Palo Alto</>}</p>
       </div>

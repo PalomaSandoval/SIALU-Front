@@ -30,7 +30,8 @@ export function Swatch({ index, muted = false, name = '' }: { index: number; mut
 }
 
 /** Daily availability of each series with Recharts; a null day breaks the line. */
-export function MonthlyAvailabilityChart({ series, states, monthLabel, label, heading }: { series: Series[]; states: DayState[]; monthLabel: string; label: string; heading: ReactNode }) {
+/** `link`: optional link shown at the top right of the heading, above the actions (not in the enlarged dialog). */
+export function MonthlyAvailabilityChart({ series, states, monthLabel, label, heading, link }: { series: Series[]; states: DayState[]; monthLabel: string; label: string; heading: ReactNode; link?: ReactNode }) {
   const days = states.length;
   const data = useMemo(() => chartRows(series, days), [series, days]);
   const scales = useMemo(() => zoomScales(series), [series]);
@@ -105,7 +106,7 @@ export function MonthlyAvailabilityChart({ series, states, monthLabel, label, he
 
   const content = <div className="omx-chart">
     <div className="omx-chart-heading"><div>{heading}</div>
-      <div className="omx-chart-actions"><div className="omx-scale" role="group" aria-label="Escala del eje vertical">
+      <div className="omx-chart-actions">{link && !expanded && <div className="omx-chart-link">{link}</div>}<div className="omx-scale" role="group" aria-label="Escala del eje vertical">
         <span>Escala: <strong>{scale.lower.toFixed(scale.decimals)}–100%</strong></span>
         <button type="button" aria-label="Acercar gráfica" title={scaleIndex === scales.length - 1 ? 'Límite: todos los datos ya están visibles en el mayor zoom' : 'Acercar gráfica'}
           disabled={scaleIndex === scales.length - 1} onClick={() => setStepsOut(value => Math.max(0, value - 1))}><ZoomIn size={17} aria-hidden="true" /></button>
