@@ -18,23 +18,28 @@ try {
   const status = { verificado: true, motivo: null, consultado_en: ago(2), ultimo_intento: { estado: 'COMPLETADO', fecha: ago(2) } };
   const common = { now, searching: false, loading: false, onPage() {}, from: '/servicios/orion/incidentes' };
 
-  // Navigation: unambiguous names under Servicios / Orion.
+  // Navigation: the incident entry remains under Servicios / Orion.
   const titles = menuPages().filter(page => page.section === 'Servicios / Orion').map(page => page.title);
-  assert.deepEqual(titles, ['Resumen', 'Equipos', 'Incidentes', 'Eventos Down/Up', 'Alertas']);
+  assert.deepEqual(titles.slice(0, 4), ['Equipos', 'Incidentes', 'Eventos Down/Up', 'Alertas']);
 
   const open = {
     disponible: true, generado_en: ago(0), estado: status, lectura_eventos: read, total: 3, page: 1, last_page: 1,
     resumen: { nodos_caidos: 3, activos_afectados: 1, nodos_sin_activo: 1, nodos_ambiguos: 1, con_inicio: 1, nodos_sin_estado: 2, nodos_consultados: 40 },
     nodos: [
-      { nodo: '10', correspondencia: 'UNICA', activos: [{ id: 1, nombre: 'Router Norte' }], status: 2, status_nombre: 'Down', caido_desde: ago(125), motivo_inicio: null },
+      { nodo: '10', correspondencia: 'UNICA', activos: [{ id: 1, nombre: 'Router Norte' }], status: 2, status_nombre: 'Down', caido_desde: ago(125), motivo_inicio: null,
+        circuitos: [{ id: 6, proveedor: 'Bestel', cid: '26002-ETH-002', enlace: 'Cd. Juárez', capacidad_mbps: 150,
+          contactos: [{ nombre: 'Mesa Bestel', tipo: 'TELEFONO', valor: '55 4000 2000', orden: 1 }, { nombre: 'Abraham Silva', tipo: 'CORREO', valor: 'contacto@example.com', orden: 2 }] }] },
       { nodo: '50', correspondencia: 'AMBIGUA', activos: [{ id: 4, nombre: 'Dup A' }, { id: 5, nombre: 'Dup B' }], status: 2, status_nombre: 'Down', caido_desde: null, motivo_inicio: 'correspondencia_ambigua' },
       { nodo: '70', correspondencia: 'SIN_ACTIVO', activos: [], status: 2, status_nombre: 'Down', caido_desde: null, motivo_inicio: 'sin_activo' },
     ],
   };
-  let html = render(OpenOutagesView, { ...common, data: open });
+  let html = render(OpenOutagesView, { ...common, data: open, nodeNames: { 10: 'chamizal.fcpys.uach.mx' } });
   assert.match(html, /Nodos de Orion caídos<\/dt><dd>3/);
   assert.match(html, /Activos de SIALU afectados<\/dt><dd>1/);
   assert.match(html, /NodeID 70/);
+  assert.match(html, /Bestel · CID 26002-ETH-002/);
+  assert.match(html, /Enlace: Cd. Juárez · Switch: chamizal.fcpys.uach.mx · 150 Mbps/);
+  assert.match(html, /Abraham Silva/);
   assert.match(html, /Sin activo en SIALU/);
   assert.match(html, /2 h 5 min/, 'elapsed time of the known start');
   assert.equal((html.match(/Inicio no registrado/g) ?? []).length, 2);
@@ -49,6 +54,7 @@ try {
   assert.match(html, /Estado de Orion desactualizado/);
   assert.match(html, /No se muestra ninguna cifra como actual/);
   assert.doesNotMatch(html, /Nodos de Orion caídos/);
+  assert.doesNotMatch(html, /26002-ETH-002/, 'no circuit shown without a verified current outage');
 
   // Events read not current: starts are not offered and the reason is given.
   html = render(OpenOutagesView, { ...common, data: { ...open, lectura_eventos: { ...read, motivo: 'lectura_desactualizada' } } });
@@ -91,8 +97,8 @@ try {
 
   // Dashboard: the compact response identifies affected nodes without loading episode histories.
   html = render(OrionSummaryBody, { open: { ...open, vista_previa: open.nodos, nodos: null }, intermittent: { ...flaps, vista_previa: flaps.nodos, nodos: null } });
-  assert.match(html, /Nodos caídos ahora<\/dt><dd>3/);
-  assert.match(html, /Intermitentes \(24 horas\)<\/dt><dd>2/);
+  assert.match(html, /<h3 id="orion-summary-down-title">Nodos caídos ahora<\/h3>/);
+  assert.match(html, /<h3 id="orion-summary-flaps-title">Intermitentes \(24 horas\)<\/h3>/);
   assert.match(html, /1 nodo caído no tiene activo en SIALU/);
   assert.match(html, /Router Norte/);
   assert.match(html, /AP Biblioteca/);

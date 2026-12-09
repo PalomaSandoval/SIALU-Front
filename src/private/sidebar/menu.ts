@@ -8,6 +8,7 @@ export const menu: MenuItem[] = [
     { label: 'Ubicaciones y dependencias', path: '/catalogos/ubicaciones' },
     { label: 'Niveles de severidad', path: '/catalogos/niveles' },
     { label: 'Acciones del firewall', path: '/catalogos/acciones' },
+    { label: 'Circuitos Bestel', path: '/catalogos/circuitos-bestel' },
     { label: 'Usuarios del sistema', path: '/catalogos/usuarios' },
     { label: 'Roles de usuario', path: '/catalogos/tipos-usuarios' },
     { label: 'Permisos de acceso', path: '/catalogos/permisos' },

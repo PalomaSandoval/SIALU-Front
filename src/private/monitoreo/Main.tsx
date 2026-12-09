@@ -11,7 +11,7 @@ export default function MonitoreoMain() {
   return <section className="monitoring-page" aria-labelledby="monitoring-title">
     <header className="monitoring-header">
       <div className="monitoring-heading">
-        <h1 id="monitoring-title">Dashboard</h1>
+        <h1 id="monitoring-title">Resumen de Monitoreo</h1>
         <p className="monitoring-print-only">Generado el {generated} (hora local).</p>
       </div>
       <div className="monitoring-header-actions">

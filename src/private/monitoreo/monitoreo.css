@@ -535,6 +535,11 @@
 .orion-incidents .orion-incidents-empty, .orion-incidents .orion-incidents-count { margin: 16px 0; }
 .orion-incidents-muted { color: var(--palette-editorialMuted); }
 .orion-incidents .network-table th[scope="row"] { font-weight: 600; }
+.orion-circuit-list { min-width: 220px; }
+.orion-circuit-list details + details { margin-top: 8px; }
+.orion-circuit-list summary { cursor: pointer; font-weight: 600; }
+.orion-circuit-list p { margin: 6px 0; }
+.orion-circuit-list ul { margin: 6px 0; padding-left: 18px; }
 .orion-incidents td a { padding: 6px 10px; font-size: 12px; }
 .orion-card-summary .is-warning dd { color: #8a5300; }
 [data-theme="dark"] .orion-card-summary .is-warning dd { color: #f5cd8a; }

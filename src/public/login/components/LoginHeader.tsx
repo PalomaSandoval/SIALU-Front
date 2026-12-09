@@ -12,7 +12,7 @@ export default function LoginHeader() {
         <span className="login-logo-divider" aria-hidden="true" />
         <img
           className="login-logo"
-          src="/images/loginCERT.png"
+          src="/images/CERT-logo_final.png"
           alt="Logo de CERT"
         />
       </div>

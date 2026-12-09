@@ -30,6 +30,7 @@ export interface CatalogListProps<T> {
   onClearFilters?: () => void;
   onRetry?: () => void;
   onEdit?: (item: T) => void;
+  canEdit?: (item: T) => boolean;
   canToggle?: (item: T) => boolean;
   // Confirmation and persistence belong to the calling catalog.
   onToggle?: (item: T) => void | Promise<void>;

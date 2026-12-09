@@ -13,10 +13,16 @@ export type StatusContext = { verificado: boolean; motivo: string | null; consul
 /** Orion.Events (DOWN/UP) read: `motivo` null only when it is current. */
 export type ReadContext = { motivo: string | null; leido_desde: string | null; leido_hasta: string | null; ultimo_intento: Attempt };
 type Asset = { id: number; nombre: string | null };
+export type CircuitContact = { nombre: string | null; tipo: string; valor: string; orden: number };
+export type Circuit = {
+  id: number; proveedor: string; cid: string; enlace: string;
+  capacidad_mbps: number; contactos: CircuitContact[];
+};
 
 export type OpenNode = {
   nodo: string; correspondencia: 'UNICA' | 'SIN_ACTIVO' | 'AMBIGUA'; activos: Asset[];
   status: number | null; status_nombre: string | null; caido_desde: string | null; motivo_inicio: string | null;
+  circuitos?: Circuit[];
 };
 export type OpenSummary = {
   nodos_caidos: number; activos_afectados: number; nodos_sin_activo: number; nodos_ambiguos: number;

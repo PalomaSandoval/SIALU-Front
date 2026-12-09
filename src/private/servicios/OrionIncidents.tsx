@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { request } from '../../services/api.ts';
+import { switchLabel } from '../catalogos/circuitos/types.ts';
 import { duration, fullLocal, parse, plural, utcStamp } from '../monitoreo/orionActivity.ts';
 import {
   assetLabel, DEFAULT_HOURS, EVENTS_PATH, eventsLink, lastPeriod, parseHours, PERIOD_HOURS, readProblem, seconds, startReasons, statusProblem,
-  type IntermittentData, type IntermittentNode, type OpenData, type StatusContext,
+  type Circuit, type IntermittentData, type IntermittentNode, type OpenData, type StatusContext,
 } from './orionIncidents.ts';
 import '../catalogos/catalog-admin.css';
 import '../monitoreo/monitoreo.css';
@@ -31,9 +32,21 @@ function StatusWarning({ status }: { status: StatusContext }) {
   </div>;
 }
 
+function CircuitDetails({ circuits, nodeId, nodeNames }: { circuits: Circuit[]; nodeId: number; nodeNames: Readonly<Record<number, string>> }) {
+  if (!circuits.length) return <span className="orion-incidents-muted">—</span>;
+  return <div className="orion-circuit-list">{circuits.map(circuit => <details key={circuit.id}>
+    <summary>{circuit.proveedor} · CID {circuit.cid}</summary>
+    <p>Enlace: {circuit.enlace} · Switch: {switchLabel(nodeId, nodeNames)} · {circuit.capacidad_mbps} Mbps</p>
+    {circuit.contactos.length > 0 ? <ul>{circuit.contactos.map((contact, index) => <li key={index}>
+      <strong>{contact.nombre || `Contacto ${contact.orden}`}</strong>: {contact.tipo === 'CORREO' ? 'Correo' : contact.tipo === 'TELEFONO' ? 'Teléfono' : contact.tipo} {contact.valor}
+    </li>)}</ul> : <p>Sin contactos vigentes registrados.</p>}
+  </details>)}</div>;
+}
+
 /** Caídas abiertas: every node Down in the latest valid snapshot. Exported for the render check. */
-export function OpenOutagesView({ data, now, searching, loading, onPage, from }: {
+export function OpenOutagesView({ data, now, searching, loading, onPage, from, nodeNames = {} }: {
   data: Extract<OpenData, { disponible: true }>; now: Date; searching: boolean; loading: boolean; onPage: (page: number) => void; from: string;
+  nodeNames?: Readonly<Record<number, string>>;
 }) {
   if (!data.estado.verificado || !data.resumen || !data.nodos) return <StatusWarning status={data.estado} />;
   const summary = data.resumen;
@@ -60,7 +73,7 @@ export function OpenOutagesView({ data, now, searching, loading, onPage, from }:
       ? <p className="orion-incidents-empty">{searching ? 'Ningún nodo caído coincide con la búsqueda.' : 'Ningún nodo está caído en la última consulta de estado de Orion.'}</p>
       : <div className="network-table"><table>
         <caption className="sr-only">Nodos de Orion caídos en la última consulta de estado</caption>
-        <thead><tr><th scope="col">Nodo de Orion</th><th scope="col">Activo de SIALU</th><th scope="col">Caído desde</th><th scope="col">Tiempo caído</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
+        <thead><tr><th scope="col">Nodo de Orion</th><th scope="col">Activo de SIALU</th><th scope="col">Caído desde</th><th scope="col">Tiempo caído</th><th scope="col">Circuito y reporte</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
         <tbody>{data.nodos.map(node => <tr key={node.nodo} className="orion-history-row is-down">
           <th scope="row">NodeID {node.nodo}<small>Orion: {node.status_nombre ?? `Status ${node.status ?? 'desconocido'}`}</small></th>
           <td>{node.correspondencia === 'AMBIGUA' ? <>Varios activos<small>{assetLabel(node.activos)}</small></>
@@ -69,6 +82,7 @@ export function OpenOutagesView({ data, now, searching, loading, onPage, from }:
             ? <><time dateTime={iso(node.caido_desde)}>{fullLocal(node.caido_desde)}</time> <span className="orion-incidents-muted">local</span><small>{utcStamp(node.caido_desde)}</small></>
             : <>Inicio no registrado<small>{startReasons[node.motivo_inicio ?? ''] ?? 'SIALU no puede relacionar un Down con esta caída.'}</small></>}</td>
           <td>{node.caido_desde ? duration(node.caido_desde, now) : <span className="orion-incidents-muted" aria-label="Desconocido">—</span>}</td>
+          <td><CircuitDetails circuits={node.circuitos ?? []} nodeId={Number(node.nodo)} nodeNames={nodeNames} /></td>
           <td>{node.correspondencia !== 'SIN_ACTIVO' && <Link to={eventsLink(node.nodo, node.caido_desde ?? new Date(now.getTime() - 6 * 86_400_000))} state={{ from, label: 'Volver a incidentes' }}
             aria-label={`Ver eventos del NodeID ${node.nodo}`}>Ver eventos</Link>}</td>
         </tr>)}</tbody>
@@ -148,7 +162,16 @@ export default function OrionIncidents() {
   const [state, setState] = useState<{ key: string; open?: OpenData; intermittent?: IntermittentData; error?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const [nodeNames, setNodeNames] = useState<Record<number, string>>({});
   const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<{ data: { node_id: number; nombre: string }[] }>('/monitoreo/disponibilidad/nodos/orion', { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setNodeNames(Object.fromEntries(result.data.map(node => [node.node_id, node.nombre]))); })
+      .catch(() => { if (!controller.signal.aborted) setNodeNames({}); });
+    return () => controller.abort();
+  }, [revision]);
 
   const query = new URLSearchParams({ page, ...(search ? { q: search } : {}), ...(view === 'intermitencias' ? { horas: String(hours) } : {}) }).toString();
   const key = `${view}?${query}`;
@@ -208,7 +231,7 @@ export default function OrionIncidents() {
       {current?.error && <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setRevision(value => value + 1)}>Reintentar</button></div>}
       {!current && <p role="status">Consultando los incidentes de Orion…</p>}
       {unavailable && <p role="status">{unavailable.motivo === 'sin_fuente' ? 'La fuente Orion no está configurada en el servidor.' : 'Los incidentes de Orion no están disponibles.'}</p>}
-      {current?.open?.disponible && <OpenOutagesView data={current.open} now={now} searching={!!search} loading={loading} from={from} onPage={value => update({ page: String(value) })} />}
+      {current?.open?.disponible && <OpenOutagesView data={current.open} now={now} searching={!!search} loading={loading} from={from} nodeNames={nodeNames} onPage={value => update({ page: String(value) })} />}
       {current?.intermittent?.disponible && <IntermittenceView data={current.intermittent} now={now} searching={!!search} loading={loading} from={from} onPage={value => update({ page: String(value) })} />}
     </div>
   </section>;

@@ -10,6 +10,7 @@ import { menuPages } from '../private/sidebar/menu.ts';
 import LocationsMain from '../private/catalogos/ubicaciones/Main.tsx';
 import LevelsMain from '../private/catalogos/niveles/Main.tsx';
 import FuentesMain from '../private/catalogos/fuentes/Main.tsx';
+import OrionCircuitsMain from '../private/catalogos/circuitos/Main.tsx';
 import OrionAlerts from '../private/servicios/OrionAlerts.tsx';
 import OrionAvailability from '../private/servicios/OrionAvailability.tsx';
 import OrionIncidents from '../private/servicios/OrionIncidents.tsx';
@@ -36,6 +37,7 @@ const pages: Record<string, React.ReactNode> = {
   '/catalogos/ubicaciones': <LocationsMain />,
   '/catalogos/niveles': <LevelsMain />,
   '/catalogos/acciones': <TrafficActionsMain />,
+  '/catalogos/circuitos-bestel': <OrionCircuitsMain />,
   '/catalogos/usuarios': <AdministrationMain key="usuarios" kind="usuarios" />,
   '/catalogos/tipos-usuarios': <AdministrationMain key="roles" kind="tipos-usuarios" />,
   '/catalogos/permisos': <AdministrationMain key="permisos" kind="permisos" />,
