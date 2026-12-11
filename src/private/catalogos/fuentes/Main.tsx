@@ -13,7 +13,7 @@ export default function FuentesMain() {
       {fuentes.notice}<button aria-label="Cerrar aviso" onClick={() => fuentes.setNotice('')}><X size={18} aria-hidden="true" /></button>
     </div>}
     <FuentesList items={fuentes.rows} loading={fuentes.loading} busy={fuentes.busy} error={fuentes.loadError}
-      onRetry={fuentes.retry} onEdit={fuentes.open} onToggle={fuentes.toggle} />
+      onRetry={fuentes.retry} onEdit={fuentes.open} />
     <FuenteForm draft={fuentes.draft} busy={fuentes.busy} error={fuentes.error} setDraft={fuentes.setDraft} onSave={fuentes.save} onUploadIcon={fuentes.uploadIcon} />
   </div>;
 }
