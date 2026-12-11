@@ -4,11 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 
-// Render the Orion incidents views and the dashboard summary with API-shaped data; no API or database calls.
+// Render the Orion incidents views and the navigation with API-shaped data; no API or database calls.
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
   const { OpenOutagesView, IntermittenceView } = await server.ssrLoadModule('/src/private/servicios/OrionIncidents.tsx');
-  const { OrionSummaryBody } = await server.ssrLoadModule('/src/private/monitoreo/OrionSummaryCard.tsx');
   const { menuPages } = await server.ssrLoadModule('/src/private/sidebar/menu.ts');
   const render = (Component, props) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Component, props)));
   const now = new Date();
@@ -95,20 +94,7 @@ try {
   html = render(IntermittenceView, { ...common, data: { ...flaps, horas: 168, nodos: [], total: 0, resumen: { nodos_intermitentes: 0, episodios: 0 } } });
   assert.match(html, /Ningún nodo tuvo dos o más caídas en los últimos 7 días/);
 
-  // Dashboard: the compact response identifies affected nodes without loading episode histories.
-  html = render(OrionSummaryBody, { open: { ...open, vista_previa: open.nodos, nodos: null }, intermittent: { ...flaps, vista_previa: flaps.nodos, nodos: null } });
-  assert.match(html, /<h3 id="orion-summary-down-title">Nodos caídos ahora<\/h3>/);
-  assert.match(html, /<h3 id="orion-summary-flaps-title">Intermitentes \(24 horas\)<\/h3>/);
-  assert.match(html, /1 nodo caído no tiene activo en SIALU/);
-  assert.match(html, /Router Norte/);
-  assert.match(html, /AP Biblioteca/);
-  assert.match(html, /NodeID 70/);
-  assert.match(html, /Asociación ambigua: Dup A, Dup B/);
-  assert.match(html, /7 caídas/);
-  html = render(OrionSummaryBody, { open: { ...open, estado: { ...status, verificado: false, motivo: 'consulta_fallida' }, resumen: null, nodos: null }, intermittent: null });
-  assert.match(html, /Falló la consulta de estado de Orion/);
-  assert.doesNotMatch(html, /Nodos caídos ahora/);
-  console.log('PASS: Orion incidents views, dashboard summary and navigation render as expected.');
+  console.log('PASS: Orion incidents views and navigation render as expected.');
 } finally {
   await server.close();
 }

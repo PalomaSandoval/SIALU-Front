@@ -50,7 +50,6 @@ export default function useFuentes() {
     if (rows.some(row => row.id !== draft.id && row.nombre.trim().toLocaleLowerCase() === draft.nombre.trim().toLocaleLowerCase())) { setError('Ya existe una fuente con ese nombre.'); return; }
     if (!draft.id) {
       try { new Intl.DateTimeFormat('es', { timeZone: draft.zona }); } catch { setError('Escribe una zona horaria válida, por ejemplo UTC o America/Mexico_City.'); return; }
-      if (draft.parametros.trim()) { try { JSON.parse(draft.parametros); } catch { setError('Los parámetros deben contener JSON válido.'); return; } }
     }
     if (draft.id && !await confirmEdit(draft.nombre)) return;
     setBusy(true); setError('');
@@ -59,9 +58,7 @@ export default function useFuentes() {
       const body = draft.id
         ? { nombre: draft.nombre, fabricante: draft.fabricante }
         : { nombre: draft.nombre, fabricante: draft.fabricante, origen: draft.origen, metodo: draft.metodo,
-            version: draft.version, zona: draft.zona, responsable: draft.responsable,
-            raw: draft.raw === '' ? null : Number(draft.raw), eventos: draft.eventos === '' ? null : Number(draft.eventos),
-            parametros: draft.parametros.trim() || null };
+            zona: draft.zona };
       const result = await request<{ data: Fuente }>(draft.id ? `/catalogos/fuentes/${draft.id}` : '/catalogos/fuentes', { method: draft.id ? 'PUT' : 'POST', body });
       const saved = result.data;
       setRows(previous => draft.id ? previous.map(row => row.id === draft.id ? saved : row) : [...previous, saved]);

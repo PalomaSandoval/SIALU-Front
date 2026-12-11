@@ -1,4 +1,4 @@
-import type { HealthResponse, LoginResponse, SessionResponse } from '../types/api.ts';
+import type { LoginResponse, SessionResponse } from '../types/api.ts';
 const BASE_URL = '/api/v1';
 let csrfToken = '';
 export interface RequestOptions {
@@ -46,9 +46,7 @@ export async function refreshCsrf(): Promise<void> {
   if (!csrfToken) throw new ApiError('La API no devolvió un token CSRF.', 0);
 }
 export const api = {
-  health: (options?: RequestOptions) => request<HealthResponse>('/health', options),
   me: (options?: RequestOptions) => request<SessionResponse>('/me', options),
-  dashboard: () => request<{ data: Record<string, unknown> }>('/dashboard'),
   async login(uid: string, password: string): Promise<LoginResponse> {
     await refreshCsrf();
     const result = await request<LoginResponse>('/login', { method: 'POST', body: { uid, password } });

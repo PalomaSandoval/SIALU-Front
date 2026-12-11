@@ -393,7 +393,6 @@
   .monitoring-custom-dates { flex-wrap: wrap; }
 }
 
-
 /* Selector de periodo dentro de la tarjeta de Palo Alto. */
 .threat-severity-header > div { min-width: 0; }
 .threat-severity-scope { margin: 4px 0 0; color: var(--palette-editorialMuted); font-size: 12px; line-height: 1.4; }
@@ -408,30 +407,6 @@
 /* «Disponibilidad diaria por área» del mes anterior: el componente y los estilos de Reporte mensual, sin el relleno de página. */
 .monitoring-page > .monitoring-availability.network-admin { padding: 0; background: transparent; }
 
-/* Actividad de Orion: registro de eventos con el mismo encabezado y escala que "Severidad de amenazas". */
-.orion-card {
-  /* Card tokens: red only for active outages, amber for intermittency and repeats, green for recoveries. */
-  --oc-surface: var(--palette-white); --oc-text: var(--palette-editorialText); --oc-muted: var(--palette-editorialMuted);
-  --oc-border: #e8e8ed; --oc-divider: #f1f1f4;
-  --oc-red: var(--palette-error); --oc-red-text: var(--palette-errorText); --oc-red-bg: var(--palette-errorSurface);
-  --oc-amber: #d98e04; --oc-amber-text: #8a5300; --oc-green: var(--palette-editorialSuccessDot);
-  box-sizing: border-box; min-width: 0; padding: 20px 24px; border: 1px solid var(--oc-border); border-radius: 12px;
-  background: var(--oc-surface); color: var(--oc-text); font-variant-numeric: tabular-nums;
-}
-[data-theme="dark"] .orion-card {
-  --oc-surface: var(--palette-darkSurface); --oc-text: var(--palette-darkText); --oc-muted: var(--palette-darkMuted);
-  --oc-border: var(--palette-darkBorder); --oc-divider: var(--palette-darkBorder);
-  --oc-red: #f0646f; --oc-red-text: var(--palette-darkErrorText); --oc-red-bg: var(--palette-darkErrorSurface);
-  --oc-amber: #e8a93a; --oc-amber-text: #f5cd8a; --oc-green: #4fbf7f;
-}
-.orion-card-header > div { min-width: 0; }
-.orion-card-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.orion-card-header h2 { margin: 0; color: var(--oc-text); font-size: 15px; font-weight: 600; }
-.orion-card-header a { color: var(--oc-muted); font-size: 12px; text-decoration: none; white-space: nowrap; }
-.orion-card-header a:hover { color: var(--oc-text); text-decoration: underline; }
-.orion-card-scope { margin: 4px 0 0; color: var(--oc-muted); font-size: 12px; line-height: 1.4; }
-.orion-card-scope.is-late { color: var(--oc-amber-text); }
-.orion-card-note { margin: 10px 0 0; color: var(--oc-muted, var(--palette-editorialMuted)); font-size: 12px; line-height: 1.5; }
 .orion-card-alert { padding: 10px 12px; border: 1px solid var(--palette-errorBorder); border-radius: 8px; background: var(--palette-errorSurface); color: var(--palette-errorText); font-size: 12px; line-height: 1.5; }
 .orion-card-alert p { margin: 0; color: inherit; line-height: 1.5; }
 .orion-card-alert button { margin-top: 8px; }
@@ -486,47 +461,12 @@
   .monitoring-page > .threat-severity .threat-legend-row { gap: 8px; padding: 5px 4px; font-size: 12px; }
   .monitoring-availability .omx-card { break-inside: avoid; }
   .monitoring-availability .omx-chart-actions { display: none !important; }
-  .orion-card, .threat-severity-card { break-inside: avoid; padding: 14px 16px !important; }
-  .orion-card-header a, .threat-severity-header a, .monitoring-detail-link, .monitoring-period-controls { display: none !important; }
+   .threat-severity-card { break-inside: avoid; padding: 14px 16px !important; }
+   .threat-severity-header a, .monitoring-detail-link, .monitoring-period-controls { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* Actividad de Orion: siguen caídos, intermitentes y últimos eventos. Escala: 15 título, 13 filas, 12 secundario. */
-.orion-down { padding: 12px 14px; border-radius: 8px; background: var(--oc-red-bg); color: var(--oc-red-text); font-size: 13px; line-height: 1.4; }
-.orion-down h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; color: inherit; font-size: 13px; font-weight: 600; }
-.orion-down ul { margin: 0; padding: 0; list-style: none; }
-.orion-down li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0 3px 20px; }
-.orion-down-name { min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.orion-down-since { flex: none; font-size: 12px; text-align: right; }
-.orion-down-since small { font-size: 12px; opacity: .8; }
-.orion-down-more { margin: 2px 0 0 20px; font-size: 12px; }
-.orion-card .orion-all-up { margin: 0; }
-
-.orion-intermittent { display: flex; align-items: flex-start; gap: 6px; margin: 12px 0 0; color: var(--oc-text); font-size: 13px; line-height: 1.45; }
-.orion-intermittent svg { flex: none; margin-top: 2px; color: var(--oc-amber); }
-
-.orion-log { margin-top: 18px; }
-.orion-log h3 { margin: 0 0 4px; color: var(--oc-muted); font-size: 12px; font-weight: 600; }
-.orion-log ol { margin: 0; padding: 0; list-style: none; }
-.orion-log li { display: grid; grid-template-columns: 4.75rem 16px minmax(0, 1fr); align-items: start; gap: 10px; padding: 8px 0; font-size: 13px; line-height: 1.4; }
-.orion-log li + li { border-top: 1px solid var(--oc-divider); }
-.orion-log time { color: var(--oc-muted); font-size: 12px; line-height: 18px; white-space: nowrap; }
-.orion-log-icon { margin-top: 1px; }
-.orion-log-icon.is-ok { color: var(--oc-green); }
-.orion-log-icon.is-warn { color: var(--oc-amber); }
-.orion-log-icon.is-down { color: var(--oc-red); }
-.orion-log-text { min-width: 0; overflow-wrap: anywhere; }
-.orion-log-name { font-weight: 500; }
-.orion-log-repeat { color: var(--oc-amber-text); }
-@media (max-width: 560px) {
-  .orion-card { padding: 16px; }
-  .orion-card-header { flex-wrap: wrap; }
-  .orion-down li { flex-direction: column; gap: 0; }
-  .orion-down-since { text-align: left; }
-}
-
-/* Orion → Incidentes y resumen compacto del tablero. */
-.orion-incidents .sr-only, .orion-summary-card .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Orion → Incidentes y resumen compacto del tablero. */.orion-incidents .sr-only{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .orion-history .orion-inline-link { display: inline; padding: 0; border: 0; background: none; color: var(--palette-editorialPrimary); text-decoration: underline; white-space: normal; }
 .orion-incidents-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 0; border-bottom: 1px solid var(--palette-editorialBorder); }
 .orion-incidents .orion-incidents-tabs a { margin-bottom: -1px; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px 8px 0 0; background: none; color: var(--palette-editorialMuted); font-weight: 500; }
@@ -546,16 +486,6 @@
 .orion-episodes { margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.6; }
 .orion-episodes time { font-variant-numeric: tabular-nums; }
 .orion-episodes-more summary { margin-top: 4px; color: var(--palette-editorialPrimary); font-size: 12px; cursor: pointer; }
-.orion-summary-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
-.orion-summary-lists h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--oc-muted); }
-.orion-summary-lists ul { margin: 0; padding: 0; list-style: none; }
-.orion-summary-lists li + li { border-top: 1px solid var(--oc-divider); }
-.orion-summary-lists li a { display: block; padding: 6px 0; color: var(--oc-text); text-decoration: none; }
-.orion-summary-lists li a:hover strong, .orion-summary-more:hover { color: var(--palette-editorialPrimary); text-decoration: underline; }
-.orion-summary-lists strong { display: block; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-.orion-summary-lists small { display: block; color: var(--oc-muted); font-size: 11px; line-height: 1.4; }
-.orion-summary-more { display: inline-block; margin-top: 6px; color: var(--palette-editorialPrimary); font-size: 12px; }
-@media (max-width: 700px) { .orion-summary-lists { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
-.orion-summary-card .orion-card-alert.is-warning { margin-bottom: 12px; }
+
 .orion-card-alert.is-warning { border-color: #f0d9a8; background: #fdf6e7; color: #8a5300; }
 [data-theme="dark"] .orion-card-alert.is-warning { border-color: #6b5222; background: #2e2614; color: #f5cd8a; }

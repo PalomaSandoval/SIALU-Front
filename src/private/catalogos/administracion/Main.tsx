@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import CatalogList from '../../../components/catalogos/CatalogList.tsx';
 import { useConfirmation } from '../../../components/confirmation/ConfirmationProvider.tsx';
-import { request } from '../../../services/api.ts';
 import { definitions, list, save, toggle } from './api.ts';
 import type { AdminKind, Row } from './api.ts';
 import './administracion.css';
@@ -28,11 +27,10 @@ export default function AdministrationMain({ kind }: { kind: AdminKind }) {
       list(kind, controller.signal),
       needs.has('roles') ? list('tipos-usuarios', controller.signal) : Promise.resolve([]),
       needs.has('permisos') ? list('permisos', controller.signal) : Promise.resolve([]),
-      needs.has('areas') ? request<{ data: Option[] }>('/catalogos/areas', { signal: controller.signal }) : Promise.resolve({ data: [] }),
-    ]).then(([rows, roles, permissions, areas]) => {
+    ]).then(([rows, roles, permissions]) => {
       if (controller.signal.aborted) return;
       setItems(rows); setOptions({ roles: roles.map(r => ({ id: r.id, nombre: String(r.descripcion), vigente: r.vigente })),
-        permisos: permissions.map(r => ({ id: r.id, nombre: String(r.clave), vigente: r.vigente })), areas: areas.data });
+        permisos: permissions.map(r => ({ id: r.id, nombre: String(r.clave), vigente: r.vigente })) });
     }).catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'No se pudo cargar.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -81,7 +79,7 @@ export default function AdministrationMain({ kind }: { kind: AdminKind }) {
         {definition.fields.map(field => <label key={field.key}>{field.label}{!field.optional && ' *'}
           {field.options ? <select required={!field.optional} value={String(draft[field.key] ?? '')} onChange={e => setDraft({ ...draft, [field.key]: e.target.value })}>
             <option value="">Selecciona</option>{(options[field.options] ?? []).filter(o => o.vigente || o.id === Number(draft[field.key])).map(o => <option key={o.id} value={o.id}>{o.nombre}{!o.vigente && ' (inactivo)'}</option>)}
-          </select> : <input required={!field.optional} type={field.type ?? 'text'} min={field.key === 'extension' ? 0 : 1} max={field.type === 'number' ? 2147483647 : undefined} maxLength={field.max} value={String(draft[field.key] ?? '')} onChange={e => setDraft({ ...draft, [field.key]: e.target.value })} />}
+          </select> : <input required={!field.optional} type={field.type ?? 'text'} min={field.type === 'number' ? 1 : undefined} max={field.type === 'number' ? 2147483647 : undefined} maxLength={field.max} value={String(draft[field.key] ?? '')} onChange={e => setDraft({ ...draft, [field.key]: e.target.value })} />}
         </label>)}
       </fieldset>{formError && <p role="alert">{formError}</p>}<footer><button type="button" disabled={busy} onClick={() => setDraft(null)}>Cancelar</button><button disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button></footer></form>}
     </dialog>

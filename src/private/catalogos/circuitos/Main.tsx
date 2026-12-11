@@ -7,7 +7,7 @@ import { CircuitForm, ContactForm } from './components/Forms.tsx';
 export default function OrionCircuitsMain() {
   const page = useOrionCircuits();
   return <div className="oc-page"><style>{styles}</style>
-    <header className="oc-heading"><div><h1>Incidentes servicios WAN Bestel</h1>
+    <header className="oc-heading"><div><h1>Circuitos Bestel</h1>
       <p>  </p></div></header>
     {page.notice && <div className={`oc-notice ${page.notice.tone}`} role={page.notice.tone === 'error' ? 'alert' : 'status'}>
       <span>{page.notice.text}</span><button type="button" aria-label="Cerrar aviso" onClick={() => page.setNotice(null)}><X size={17} aria-hidden="true" /></button></div>}

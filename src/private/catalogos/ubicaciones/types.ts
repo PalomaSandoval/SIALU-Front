@@ -1,7 +1,7 @@
 export type LocationKind = 'areas' | 'campus';
 export interface LocationEntry {
   id: number; nombre: string; descripcion: string; vigente: boolean;
-  equipos: number; equipos_activos: number; usuarios_activos: number;
+  equipos: number; equipos_activos: number;
 }
 export type LocationOverview = Record<LocationKind, LocationEntry[]> & {
   resumen: { equipos: number; sin_grupo: number; sin_campus: number };

@@ -2,20 +2,10 @@
 .omx{--omx-good:var(--palette-editorialSuccessText);--omx-bad:var(--palette-severityCritical);--omx-warn:#6b5400;--omx-area:#e3d0ef;--omx-group:#d6e6f8;min-width:0}
 .omx h2{margin:0;font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .omx>header p{margin:0}
-.omx .omx-demo{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--palette-editorialTint);color:var(--palette-editorialPrimary);font-size:12px;font-weight:600;vertical-align:middle}
+
 .omx-sr{position:absolute!important;width:1px;height:1px;margin:-1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .network-admin.omx select{display:block;min-height:42px;max-width:100%;padding:8px 12px;border:1px solid var(--palette-editorialControlBorder);border-radius:8px;background:var(--palette-white);color:inherit;font:inherit;font-weight:400}
-.omx-monthbar{margin:22px 0 12px}
-.omx-monthbar label,.omx-filters label{display:block;font-weight:600}
-.omx-monthbar>div{display:flex;gap:6px;margin-top:4px}
-.network-admin .omx-monthbar button{display:grid;place-items:center;flex:none;width:42px;padding:0}
-.network-admin.omx .omx-monthbar select{flex:0 1 250px;min-width:0;margin:0}
-/* Filtros */
-.omx-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:16px}
-.omx-filters label{flex:0 1 230px;min-width:150px}
-.network-admin.omx .omx-filters select{width:100%;margin-top:4px}
-.omx-back-row{display:flex;flex-wrap:wrap;gap:8px}
-.network-admin .omx-back{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:7px 12px}
+
 /* Estados */
 .network-admin .omx-state{display:flex;gap:10px;align-items:flex-start;margin:12px 0 16px;padding:12px 16px;border:1px solid var(--palette-editorialBorder);border-left:4px solid #8a6d00;border-radius:8px;background:var(--palette-white);color:var(--palette-editorialText);line-height:1.5}
 .omx-state svg{flex:none}
@@ -160,16 +150,13 @@
 .omx-tooltip-row.is-main b{font-weight:700}
 .omx-tooltip small{color:var(--palette-editorialMuted);font-size:11px}
 .omx-swatch{flex:none}
-.omx-chart-legend{display:flex;flex-wrap:wrap;gap:4px 6px;margin:12px 0 0;padding:0;list-style:none}
-.network-admin .omx-chart-legend button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--palette-editorialText);font-size:13px;font-weight:400}
-.network-admin .omx-chart-legend button:hover,.network-admin .omx-chart-legend button[aria-pressed=true]{border-color:var(--palette-editorialBorder);background:var(--palette-editorialSurface)}
-.omx-chart-legend small{color:var(--palette-editorialMuted);font-variant-numeric:tabular-nums}
+
 .omx-chart-notes{font-size:12px}
 .omx-chart-notes span{display:inline-block;flex:none}
 .omx-note-gap{width:26px;height:2px;background:linear-gradient(90deg,#8995a3 0 9px,transparent 9px 17px,#8995a3 17px)}
-.omx-note-current{width:10px;height:10px;border:2px solid #8995a3;border-radius:50%;background:#fff}
+
 .omx-note-future{width:16px;height:12px;border-radius:2px;background:#e3e7ec}
-.omx-note-break{width:16px;text-align:center;font-weight:700}
+
 /* Tabla */
 .omx-cell-legend{margin-bottom:12px}
 .omx-chip{min-width:34px;padding:2px 6px;border:1px solid var(--palette-editorialBorder);border-radius:4px;text-align:center}
@@ -197,7 +184,7 @@
 @media(max-width:700px){
 .omx-card{padding:12px}
 .omx-chart-box{height:270px}
-.omx-filters label{flex-basis:100%}
+
 .omx-table .omx-name{width:150px;min-width:150px;max-width:150px}
 }
 /* Monthly bars (formerly of the general report) inside the unified page. */

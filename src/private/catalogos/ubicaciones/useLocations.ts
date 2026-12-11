@@ -57,7 +57,7 @@ export default function useLocations(kind: LocationKind) {
     if (busy) return;
     setActionError('');
     if (entry.vigente) {
-      const reasons = [[entry.equipos_activos, 'equipos activos'], [entry.usuarios_activos, 'usuarios activos']]
+      const reasons = [[entry.equipos_activos, 'equipos activos']]
         .filter(([count]) => Number(count) > 0).map(([count, label]) => `${count} ${label}`);
       if (reasons.length) { setActionError(`No se puede desactivar «${entry.nombre}»: tiene ${reasons.join(', ')}. `); return; }
       if (!await confirm({ title: `¿Desactivar ${locationDefinitions[kind].singular}?`, description: `«${entry.nombre}» dejará de estar disponible para nuevas asignaciones. Se conservará su historial.`, confirmLabel: 'Desactivar', tone: 'danger' })) return;

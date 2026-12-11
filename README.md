@@ -1,23 +1,23 @@
 # SIALU Front
 
-React + TypeScript + Vite con npm. Sin estilos, dashboard ni pantallas de catálogos. La pantalla mínima comprueba la conexión y permite iniciar y cerrar sesión.
+React + TypeScript + Vite con npm. Interfaz de SIALU: monitoreo de Orion y Palo Alto, reporte mensual de disponibilidad, consulta de eventos y catálogos administrativos.
 
 ## Ejecutar
 
-En `C:\xampp\htdocs\SIALU-api`:
+En `C:\xampp\htdocs\SIALU\SIALU-api`:
 
 ```powershell
 C:\xampp\php\php.exe artisan serve --host=127.0.0.1 --port=8000
 ```
 
-En `C:\xampp\htdocs\SIALU-Front`:
+En `C:\xampp\htdocs\SIALU\SIALU-Front`:
 
 ```powershell
 npm install
 npm run dev
 ```
 
-Abrir http://127.0.0.1:5173. Para compilar: `npm run build`.
+Abrir http://127.0.0.1:5173. Para compilar: `npm run build` (incluye `tsc --noEmit`).
 
 ## Conexión
 
@@ -27,32 +27,26 @@ El cliente obtiene el token CSRF antes de escribir y lo renueva después del log
 
 Para cambiar el backend, copiar `.env.example` a `.env`, ajustar `API_TARGET` y reiniciar Vite. No poner secretos en variables VITE_.
 
-Ejemplo para consumir otro endpoint:
-
-```js
-import { request } from './services/api.ts';
-const { data } = await request('/catalogos/campus');
-```
-
-Las rutas protegidas requieren iniciar sesión con una cuenta institucional y los permisos correspondientes. La pantalla muestra el JSON de `/me` para comprobar la sesión.
-
 El proxy configurado es de desarrollo. Al desplegar dist, configurar `/api` hacia Laravel bajo el mismo origen y HTTPS; `vite preview` no incluye este proxy.
 
 ## Organización de src
 
-- main.tsx: arranca React.
-- App.tsx: reúne el router y el proveedor de sesión.
-- routes/: declara rutas y controla el acceso público y privado.
-- public/login/Main.tsx: reúne las partes de la pantalla /login.
-- public/login/components/LoginForm.tsx: formulario completo, con campos, botón y lógica de envío.
-- private/home/Main.tsx: pantalla /, disponible al iniciar sesión.
+- main.tsx y App.tsx: arranque, router y proveedores de sesión y confirmación.
+- routes/AppRoutes.tsx: rutas públicas y privadas.
+- public/login/: pantalla /login.
+- private/: pantallas con sesión (monitoreo, servicios de Orion, reporte mensual, consultas, catálogos, menú lateral y barra superior).
 - auth/AuthProvider.tsx: estado de sesión, login y logout compartidos.
 - services/api.ts: conexión con Laravel, cookies y CSRF.
-- components/: componentes compartidos, como el estado de conexión.
+- components/: componentes compartidos (listado de catálogos y confirmación).
 
 La carpeta src/public contiene pantallas React; no es la carpeta public de archivos estáticos de Vite. Separar carpetas no sustituye la autorización de Laravel: la API sigue comprobando sesión y permisos.
 
-Para agregar una pantalla, crear su carpeta en src/public o src/private, reunir sus componentes en Main.tsx y registrar la ruta en routes/AppRoutes.tsx.
+Para agregar una pantalla, crear su carpeta en src/private, reunir sus componentes en Main.tsx y registrar la ruta en routes/AppRoutes.tsx.
 
+## Comprobaciones
 
+`scripts/check-*.mjs` renderizan componentes reales con datos de ejemplo, sin API ni base de datos:
 
+```powershell
+node scripts/check-orion-incidents.mjs
+```

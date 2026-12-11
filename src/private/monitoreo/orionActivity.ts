@@ -1,4 +1,4 @@
-// Orion DOWN/UP events and polling, shared by the events history (Eventos Down/Up) and the dashboard summary.
+// Orion DOWN/UP events and polling, shared by the events history (Eventos Down/Up) and the incidents views.
 // The API proves the Orion.Events read before presenting events as current; these helpers never add certainty it lacks.
 import { useEffect, useState } from 'react';
 import { request } from '../../services/api.ts';
@@ -7,26 +7,14 @@ export type ActivityEvent = {
   id: number; fecha: string; tipo: 'DOWN' | 'UP'; activo: { id: number; nombre: string | null }; nodo: string | null;
   abrio_caida: boolean | null; recuperado_en: string | null; recuperacion: boolean; caido_desde: string | null;
 };
-export type DeviceActivityData = {
-  fecha: string | null; verificado: boolean; motivo: string | null; desde: string | null; hasta: string | null;
-  eventos: ActivityEvent[] | null; truncado: boolean; caidas_abiertas: { activo_id: number; nodo: string; desde: string }[];
-  leido_desde: string | null; leido_hasta: string | null; ultimo_intento: { estado: string; fecha: string } | null;
-};
 type StatusDevice = { id: number; estado: 'EN_LINEA' | 'CAIDO' | 'SIN_ESTADO'; nodos: { nodo: string }[] };
 /** Current device state (GET /monitoreo/dispositivos/estado); `verificado` is false for failed, stale or incomplete polls. */
 export type DeviceStatusData = { verificado: boolean; motivo: string | null; consultado_en: string | null; equipos: StatusDevice[] | null; fecha: string | null };
 
 export const parse = (value: string) => new Date(value.replace(' ', 'T') + 'Z');
 const localFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const localTime = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' });
 const utcFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' });
-const sameLocalDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
-/** Local time; the day is added only when it is not today. */
-export function localStamp(value: string, now = new Date()) {
-  const date = parse(value);
-  return sameLocalDay(date, now) ? localTime.format(date) : localFormat.format(date);
-}
 export const utcStamp = (value: string) => `${utcFormat.format(parse(value))} UTC`;
 export const fullLocal = (value: string) => localFormat.format(parse(value));
 

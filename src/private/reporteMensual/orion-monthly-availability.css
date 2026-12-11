@@ -1,7 +1,6 @@
 .orion-monthly>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;max-width:none}
 .orion-monthly>header h1{margin:8px 0}
-.network-admin.orion-monthly .omd-export{border-color:var(--palette-primary);background:var(--palette-primary);color:var(--palette-white);font-weight:600}
-.network-admin.orion-monthly .omd-export:hover:not(:disabled){background:color-mix(in srgb,var(--palette-primary) 85%,var(--palette-accent));border-color:color-mix(in srgb,var(--palette-primary) 85%,var(--palette-accent))}
+
 .omd-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:24px 0 12px}
 .omd-toolbar label{display:flex;flex-direction:column;gap:4px}
 .omd-month-picker{position:relative;min-width:190px}
@@ -23,7 +22,7 @@
 .network-admin .omd-month-grid button:disabled{opacity:.35}
 .network-admin .omd-toolbar button{font-weight:600}
 .network-admin .omd-error,.omd-error{color:var(--palette-errorText)}
-.omd-partial{display:inline-block;margin:8px 0;padding:4px 8px;border-radius:4px;background:#b01818;color:#fff;font-weight:700;font-size:12px}
+
 .omd-summary{max-width:820px;margin:14px 0 16px;padding:12px;border:1px solid var(--palette-editorialBorder);border-radius:10px;background:var(--palette-white)}
 .omd-summary-month{margin:0 0 9px;color:var(--palette-editorialMuted);font-size:13px;font-weight:600;text-transform:capitalize}
 .omd-summary-period{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:9px 0 0;color:var(--palette-editorialMuted);font-size:11px;line-height:1.4}
@@ -95,9 +94,4 @@
 .omd-area td{background:#e3d0ef;font-weight:600}
 .omd-group td{background:#d9ece6;font-weight:600}
 @media (max-width:640px){.omd-c1,.omd-c2{display:none}.omd-c3{left:0}}
-/* Estado del mes: provisional o sin calcular. */
-.omd-state{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:16px 0 8px;padding:12px 16px;border:1px solid var(--palette-editorialBorder);border-left-width:4px;border-radius:8px;background:var(--palette-white)}
-.omd-state strong{font-size:16px}
-.omd-state .omd-partial{margin:0}
-.omd-state.is-provisional{border-left-color:#8a6d00}
-.omd-state.is-sin_calculo{border-left-color:var(--palette-editorialMuted)}
+

@@ -2,14 +2,13 @@ import { request } from '../../../services/api.ts';
 
 export type AdminKind = 'usuarios' | 'tipos-usuarios' | 'permisos' | 'tipos-usuarios-permisos';
 export type Row = Record<string, string | number | boolean | null> & { id: number; vigente: boolean };
-export interface Field { key: string; label: string; type?: 'number' | 'email'; max?: number; optional?: boolean; options?: 'roles' | 'permisos' | 'areas' }
+export interface Field { key: string; label: string; type?: 'number' | 'email'; max?: number; optional?: boolean; options?: 'roles' | 'permisos' }
 export const definitions: Record<AdminKind, { title: string; fields: Field[] }> = {
   usuarios: { title: 'Usuarios del sistema', fields: [
     { key: 'uid', label: 'Cuenta LDAP', max: 40 }, { key: 'tipo_usuario', label: 'Rol', options: 'roles' },
     { key: 'no_empleado', label: 'Número de empleado', type: 'number' }, { key: 'nombre', label: 'Nombre', max: 50 },
     { key: 'primer_apellido', label: 'Primer apellido', max: 50 }, { key: 'segundo_apellido', label: 'Segundo apellido', max: 50, optional: true },
-    { key: 'email', label: 'Correo', type: 'email', max: 50 }, { key: 'extension', label: 'Extensión', type: 'number' },
-    { key: 'area', label: 'Área organizativa', options: 'areas', optional: true },
+    { key: 'email', label: 'Correo', type: 'email', max: 50 },
   ] },
   'tipos-usuarios': { title: 'Roles de usuario', fields: [{ key: 'descripcion', label: 'Nombre', max: 50 }] },
   permisos: { title: 'Permisos de acceso', fields: [{ key: 'clave', label: 'Clave', max: 50 }, { key: 'descripcion', label: 'Descripción', max: 100 }] },

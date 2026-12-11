@@ -1,5 +1,5 @@
 export interface Fuente {
   id: number; nombre: string; fabricante: string; origen: string; metodo: string;
-  version: string; zona: string; responsable: string; raw: string; eventos: string; parametros: string; icono_url?: string | null;
+  zona: string; icono_url?: string | null;
 }
-export const blank: Omit<Fuente, 'id'> = { nombre: '', fabricante: '', origen: '', metodo: 'API', version: '', zona: 'UTC', responsable: '', raw: '', eventos: '', parametros: '' };
+export const blank: Omit<Fuente, 'id'> = { nombre: '', fabricante: '', origen: '', metodo: 'API', zona: 'UTC' };
