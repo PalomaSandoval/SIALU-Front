@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useHref, useLinkClickHandler, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
+import { canRead } from '../../auth/roles.ts';
 import { request } from '../../services/api.ts';
 import { threatPeriodSearch } from './useThreatPeriod.tsx';
 
@@ -44,7 +45,7 @@ function SvgLink({ to, label, onFocus, onBlur, children }: {
 export default function ThreatSeverityPanel({ period, scope, controls }: { period: ThreatPeriod; scope: string; controls: ReactNode }) {
   const { session } = useAuth();
   const { pathname } = useLocation();
-  const canQueryAll = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
+  const canQueryAll = canRead(session);
   const [data, setData] = useState<ThreatSeverity | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -68,7 +69,7 @@ export default function ThreatSeverityPanel({ period, scope, controls }: { perio
   const total = data?.total ?? 0;
   const describe = (row: typeof rows[number]) => `${row.name}: ${count.format(row.total)} (${percent.format(total ? row.total / total : 0)})`;
   // On the dashboard «Ver detalle» opens the general severity page (open to every user) with the same period;
-  // on that page itself it keeps pointing to the THREAT events query (administrators only).
+  // on that page itself it keeps pointing to the THREAT events query (users with read access).
   const onOverview = pathname === '/monitoreo/amenazas';
   const detailLink = !onOverview ? `/monitoreo/amenazas${threatPeriodSearch(period)}`
     : canQueryAll && data ? `/consultas/eventos?${new URLSearchParams({ tipo: 'THREAT', desde: data.desde, hasta: data.hasta })}` : '';

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Menu, Search, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
+import { canRead, isAdminPath, isAdministrator } from '../../auth/roles.ts';
 import { menuPages } from '../sidebar/menu.ts';
 import UserMenu from './components/UserMenu.tsx';
 import { threatPeriodSearch } from '../monitoreo/useThreatPeriod.tsx';
@@ -9,8 +10,9 @@ import { threatPeriodSearch } from '../monitoreo/useThreatPeriod.tsx';
 export default function Navbar({ onToggle, expanded }: { onToggle: () => void; expanded: boolean }) {
   const { pathname, search } = useLocation();
   const { session } = useAuth();
-  const canAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
-  const pages = menuPages().filter(page => canAdmin || (!page.path.startsWith('/catalogos/') && page.path !== '/consultas/eventos'));
+  const canAdmin = isAdministrator(session);
+  const reader = canRead(session);
+  const pages = menuPages().filter(page => canAdmin || (reader && !isAdminPath(page.path)));
   const current = pages.find(page => page.path === pathname);
   const searchParams = new URLSearchParams(search);
   // /monitoreo/amenazas is the general Palo Alto page; with `severidad` it is the detail of one severity.

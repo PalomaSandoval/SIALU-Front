@@ -29,7 +29,7 @@ export default function AdministrationMain({ kind }: { kind: AdminKind }) {
       needs.has('permisos') ? list('permisos', controller.signal) : Promise.resolve([]),
     ]).then(([rows, roles, permissions]) => {
       if (controller.signal.aborted) return;
-      setItems(rows); setOptions({ roles: roles.map(r => ({ id: r.id, nombre: String(r.descripcion), vigente: r.vigente })),
+      setItems(rows); setOptions({ roles: roles.map(r => ({ id: r.id, nombre: String(r.nombre_visible), vigente: r.vigente })),
         permisos: permissions.map(r => ({ id: r.id, nombre: String(r.clave), vigente: r.vigente })) });
     }).catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'No se pudo cargar.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -56,31 +56,36 @@ export default function AdministrationMain({ kind }: { kind: AdminKind }) {
     catch(e) { setError(e instanceof Error ? e.message : 'No se pudo actualizar.'); }
     finally { setBusy(false); }
   }
+  // Nombre visible del rol de una asignación; si el catálogo de roles no lo trae, la clave técnica que devuelve la API.
+  const roleName = (r: Row) => options.roles?.find(o => o.id === Number(r.id_tipo_usuario))?.nombre || String(r.rol ?? '');
   const title = (r: Row) => {
     if (kind === 'tipos-usuarios-permisos') {
-      return `${String(r.rol ?? '')} · ${String(r.permiso ?? '')}`;
+      return `${roleName(r)} · ${String(r.permiso ?? '')}`;
     }
-    return String(kind === 'usuarios' ? r.uid : kind === 'permisos' ? r.clave : r.descripcion);
+    return String(kind === 'usuarios' ? r.uid : kind === 'permisos' ? r.clave : kind === 'tipos-usuarios' ? r.nombre_visible : r.descripcion);
   };
   const subtitle = (r: Row) => kind === 'usuarios'
     ? [r.nombre, r.primer_apellido, r.segundo_apellido].filter(value => typeof value === 'string' && value.trim()).join(' ')
-    : kind === 'tipos-usuarios-permisos' ? '' : String(r.descripcion ?? '');
+    : kind === 'tipos-usuarios-permisos' || kind === 'tipos-usuarios' ? '' : String(r.descripcion ?? '');
   return <section className={`administration-page administration-page--catalog-styled${kind === 'tipos-usuarios-permisos' ? ' administration-page--role-permissions' : ''}`}><header><h1>{definition.title}</h1><button disabled={loading || busy || !!error} onClick={() => edit()}>Agregar registro</button></header>
     {notice && <p role="status">{notice}</p>}
     <CatalogList items={items} loading={loading} busy={busy} error={error} onRetry={() => setRevision(r => r + 1)} getKey={r => r.id} getTitle={title}
-      getSubtitle={subtitle} getSearchText={kind === 'tipos-usuarios-permisos' ? r => `${r.rol} ${r.permiso} ${r.descripcion_permiso}` : undefined}
+      getSubtitle={subtitle} getSearchText={kind === 'tipos-usuarios-permisos' ? r => `${roleName(r)} ${r.rol} ${r.permiso} ${r.descripcion_permiso}` : kind === 'tipos-usuarios' ? r => `${r.nombre_visible} ${r.descripcion}` : undefined}
       details={kind === 'tipos-usuarios-permisos' ? [
-        { key: 'rol', label: 'Rol', value: r => String(r.rol ?? '') },
+        { key: 'rol', label: 'Rol', value: r => roleName(r) },
         { key: 'permiso', label: 'Permiso', value: r => String(r.permiso ?? '') },
+      ] : kind === 'usuarios' ? [
+        { key: 'rol', label: 'Rol', value: r => typeof r.rol === 'string' && r.rol.trim() ? r.rol : 'Sin rol asignado' },
       ] : []}
       isActive={r => r.vigente} onEdit={edit} onToggle={changeState} />
     <dialog ref={dialog} onCancel={e => { if (busy) e.preventDefault(); else setDraft(null); }} aria-labelledby="admin-form-title">
       {draft && <form onSubmit={submit}><h2 id="admin-form-title">{draft.id ? 'Editar registro' : 'Agregar registro'}</h2><fieldset disabled={busy}>
-        {definition.fields.map(field => <label key={field.key}>{field.label}{!field.optional && ' *'}
+        {definition.fields.filter(field => !(draft.id && field.fixedOnEdit)).map(field => { const fixed = !!draft.id && !!field.fixedOnEdit; return <label key={field.key}>{field.label}{!field.optional && !fixed && ' *'}
           {field.options ? <select required={!field.optional} value={String(draft[field.key] ?? '')} onChange={e => setDraft({ ...draft, [field.key]: e.target.value })}>
             <option value="">Selecciona</option>{(options[field.options] ?? []).filter(o => o.vigente || o.id === Number(draft[field.key])).map(o => <option key={o.id} value={o.id}>{o.nombre}{!o.vigente && ' (inactivo)'}</option>)}
-          </select> : <input required={!field.optional} type={field.type ?? 'text'} min={field.type === 'number' ? 1 : undefined} max={field.type === 'number' ? 2147483647 : undefined} maxLength={field.max} value={String(draft[field.key] ?? '')} onChange={e => setDraft({ ...draft, [field.key]: e.target.value })} />}
-        </label>)}
+          </select> : <input required={!field.optional} type={field.type ?? 'text'} min={field.type === 'number' ? 1 : undefined} max={field.type === 'number' ? 2147483647 : undefined} maxLength={field.max} readOnly={fixed} aria-readonly={fixed || undefined} value={String(draft[field.key] ?? '')} onChange={e => setDraft({ ...draft, [field.key]: e.target.value })} />}
+          {field.hint && <small>{field.hint}</small>}
+        </label>; })}
       </fieldset>{formError && <p role="alert">{formError}</p>}<footer><button type="button" disabled={busy} onClick={() => setDraft(null)}>Cancelar</button><button disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button></footer></form>}
     </dialog>
   </section>;

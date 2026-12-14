@@ -11,7 +11,8 @@ interface AuthContextValue {
   login: (uid: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
-const AuthContext = createContext<AuthContextValue | null>(null);
+/** Exported so checks (scripts/check-*.mjs) can render with a given session. */
+export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [loading, setLoading] = useState(true);

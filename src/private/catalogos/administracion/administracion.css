@@ -27,3 +27,5 @@
 .administration-page--role-permissions .catalog-item-details dd{font-size:17px;font-weight:700;line-height:1.3;color:var(--palette-text)}
 @media(max-width:800px){.administration-page--catalog-styled{padding:28px 20px}.administration-page--catalog-styled .catalog-search{width:100%}.administration-page--catalog-styled .catalog-search input{width:100%}}
 @media(max-width:520px){.administration-page--role-permissions .catalog-item-details{grid-template-columns:1fr;gap:20px}}
+.administration-page input:read-only{background:var(--palette-editorialSurface);color:var(--palette-muted);cursor:default}
+.administration-page label small{color:var(--palette-muted);font-size:12px}

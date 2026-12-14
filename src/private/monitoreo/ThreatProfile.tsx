@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
+import { canRead } from '../../auth/roles.ts';
 import { request } from '../../services/api.ts';
 import './monitoreo.css';
 
@@ -30,7 +31,7 @@ const referenceLabels: Record<Reference['tipo'], string> = { CVE: 'CVE', URL: 'R
 // counts the same events as "Amenazas por severidad" for the severity and period it was opened with.
 export default function ThreatProfile() {
   const { session } = useAuth();
-  const canQuery = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
+  const canQuery = canRead(session);
   const [params] = useSearchParams();
   const threatId = params.get('threat_id')?.trim() ?? '';
   const periodo = params.get('periodo') ?? 'today';
@@ -136,7 +137,7 @@ export default function ThreatProfile() {
               <div><dt>Categoría según el log</dt><dd>{observed.categoria_log ?? unavailable}</dd></div>
               {observed.nombres_distintos > 1 && <div><dt>Nombre</dt><dd>Los logs registran {observed.nombres_distintos} nombres distintos para este ThreatID; se muestra uno de ellos.</dd></div>}
             </dl>
-            {!canQuery && <p className="threat-severity-note">La consulta de eventos individuales está disponible para administradores.</p>}
+            {!canQuery && <p className="threat-severity-note">La consulta de eventos individuales no está disponible para tu usuario.</p>}
           </div>
         </>}
       </section>

@@ -16,11 +16,6 @@ export const menu: MenuItem[] = [
   ] },
   { label: 'Servicios', icon: Layers, children: [
     { label: 'Orion', children: [
-      { label: 'Equipos', path: '/servicios/orion/equipos' },
-      { label: 'Incidentes', path: '/servicios/orion/incidentes' },
-      { label: 'Eventos Down/Up', path: '/servicios/orion/eventos' },
-      { label: 'Alertas', path: '/servicios/orion/alertas' },
-      { label: 'Disponibilidad de nodos', path: '/servicios/orion/disponibilidad-nodos' },
       { label: 'Reporte mensual', path: '/servicios/orion/reporte-mensual' },
     ] },
     { label: 'Palo Alto', children: [

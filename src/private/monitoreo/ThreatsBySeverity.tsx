@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
+import { canRead } from '../../auth/roles.ts';
 import { request } from '../../services/api.ts';
 import { threatPeriodSearch } from './useThreatPeriod.tsx';
 import './monitoreo.css';
@@ -35,8 +36,8 @@ const compareText = (a: string | null, b: string | null) => (a ?? '￿').localeC
 // Opened from the severity chart (dashboard or Palo Alto page); keeps its severity and period in the URL so returning restores both.
 export default function ThreatsBySeverity() {
   const { session } = useAuth();
-  // The event query is restricted to administrators, so only they get links to individual events.
-  const canQuery = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
+  // Only users with read access get links to individual events.
+  const canQuery = canRead(session);
   const [params, setParams] = useSearchParams();
   const severity = params.get('severidad') as SeverityKey | null;
   const validSeverity = severity !== null && severityKeys.includes(severity);
@@ -213,7 +214,7 @@ export default function ThreatsBySeverity() {
               <p className="threat-severity-note">
                 Las amenazas se agrupan por su identificador de Palo Alto; si un evento no lo trae, por su nombre.
                 {' Elige una amenaza con ID para ver su ficha.'}
-                {canQuery ? ' Elige el número de eventos para consultar los eventos individuales.' : ' La consulta de eventos individuales está disponible para administradores.'}
+                {canQuery ? ' Elige el número de eventos para consultar los eventos individuales.' : ' La consulta de eventos individuales no está disponible para tu usuario.'}
               </p>
             </>}
           </div>

@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import type { MenuItem } from './components/MenuGroup.tsx';
 import { menu } from './menu.ts';
 import { useAuth } from '../../auth/AuthProvider.tsx';
+import { canRead, isAdministrator } from '../../auth/roles.ts';
 import { request } from '../../services/api.ts';
 
 interface SourceNavigationItem { id: number; nombre: string; icono_url: string }
@@ -81,14 +82,16 @@ function SidebarGroup({ item, expanded, onExpand, onNavigate, depth = 0 }: {
 export default function Sidebar({ open, mobile, onToggle, onNavigate }: { open: boolean; mobile: boolean; onToggle: () => void; onNavigate: () => void }) {
   const [sources, setSources] = useState<SourceNavigationItem[]>([]);
   const { session } = useAuth();
-  const canAdmin = session?.data.TipoUsuario.trim().toUpperCase() === 'ADMINISTRADOR';
-  // Administración and Consultas (only «Eventos») are for administrators.
-  const navigation = menu.filter(item => item.label !== 'Servicios' && (canAdmin || (item.label !== 'Administración' && item.label !== 'Consultas')));
+  const canAdmin = isAdministrator(session);
+  const reader = canRead(session);
+  // Administración (catálogos) is for administrators only; the rest is read access (ADMINISTRADOR or CONSULTA).
+  const navigation = menu.filter(item => item.label !== 'Servicios' && (canAdmin || (reader && item.label !== 'Administración')));
   const loadSources = useCallback(() => {
+    if (!reader) { setSources([]); return; }
     void request<{ data: SourceNavigationItem[] }>('/fuentes-navegacion')
       .then(result => setSources(result.data))
       .catch(() => setSources([]));
-  }, []);
+  }, [reader]);
 
   useEffect(() => {
     loadSources();
