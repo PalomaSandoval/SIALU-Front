@@ -16,9 +16,10 @@ try {
 
   const session = (TipoUsuario, permissions = []) => ({ data: { IdUsuario: 1, IdTipoUsuario: 1, TipoUsuario, uid: 'prueba', cn: 'Prueba', sn: '', givenName: '', employeeNumber: '', mail: '' }, permissions });
   const admin = session('ADMINISTRADOR', ['USUARIO_LDAP_CONSULTAR']);
-  const reader = session('CONSULTA', ['USUARIO_LECTURA']);
-  const readerDbKey = session(' consulta ', ['Usuario_Lectura']);
-  const readerWithoutPermission = session('CONSULTA', []);
+  const reader = session('LECTURA', ['USUARIO_LECTURA']);
+  const readerDbKey = session(' lectura ', ['Usuario_Lectura']);
+  const previousSession = session('CONSULTA', ['USUARIO_LECTURA']);
+  const readerWithoutPermission = session('LECTURA', []);
   const legacy = ['SERVICIO', 'SOPORTE'].map(role => session(role, ['USUARIO_LECTURA']));
 
   // --- Reglas.
@@ -27,6 +28,7 @@ try {
   assert.equal(roles.isAdministrator(reader), false);
   assert.equal(roles.canRead(reader), true);
   assert.equal(roles.canRead(readerDbKey), true, 'la clave de BD Usuario_Lectura se acepta sin distinguir mayúsculas');
+  assert.equal(roles.canRead(previousSession), true, 'las sesiones previas con CONSULTA conservan acceso de lectura');
   assert.equal(roles.canRead(readerWithoutPermission), false);
   for (const old of legacy) {
     assert.equal(roles.canRead(old), false);
@@ -40,7 +42,7 @@ try {
   const adminPages = menuPages().filter(page => roles.isAdminPath(page.path));
   assert.ok(adminPages.length >= 9);
 
-  // --- Barra lateral: CONSULTA no ve Administración; sí Dashboard y Consultas.
+  // --- Barra lateral: LECTURA no ve Administración; sí Dashboard y Consultas.
   const sidebar = value => renderToStaticMarkup(wrap(value, '/', h(Sidebar, { open: true, mobile: false, onToggle() {}, onNavigate() {} })));
   const adminSidebar = sidebar(admin);
   assert.match(adminSidebar, /Administración de catálogos/);
@@ -54,23 +56,23 @@ try {
   const noAccessSidebar = sidebar(readerWithoutPermission);
   assert.doesNotMatch(noAccessSidebar, /Administración|\/consultas\/eventos/);
 
-  // --- Barra superior: el buscador de páginas no ofrece catálogos a CONSULTA.
+  // --- Barra superior: el buscador de páginas no ofrece catálogos a LECTURA.
   const navbar = renderToStaticMarkup(wrap(reader, '/', h(Navbar, { onToggle() {}, expanded: true })));
   assert.doesNotMatch(navbar, /catalogos/);
 
-  // --- Rutas protegidas: CONSULTA entra a consultas y no a catálogos; los roles antiguos no entran a nada.
+  // --- Rutas protegidas: LECTURA entra a consultas y no a catálogos; los roles antiguos no entran a nada.
   const visit = (value, path) => renderToStaticMarkup(wrap(value, path, h(Routes, null,
     h(Route, { element: h(PrivateRoute) }, h(Route, { path: '*', element: h('main', null, 'CONTENIDO') })))));
   const denied = /No tienes permisos para acceder a esta sección/;
   for (const path of ['/', '/consultas/eventos', '/monitoreo/amenazas', '/servicios/orion/reporte-mensual']) {
-    assert.match(visit(reader, path), /CONTENIDO/, `CONSULTA debe ver ${path}`);
+    assert.match(visit(reader, path), /CONTENIDO/, `LECTURA debe ver ${path}`);
     assert.match(visit(admin, path), /CONTENIDO/);
     assert.match(visit(readerWithoutPermission, path), denied);
     for (const old of legacy) assert.match(visit(old, path), denied);
   }
   for (const page of [...adminPages, { path: '/catalogos/severidad' }, { path: '/catalogos/campus' }]) {
     const html = visit(reader, page.path);
-    assert.match(html, denied, `CONSULTA no debe ver ${page.path}`);
+    assert.match(html, denied, `LECTURA no debe ver ${page.path}`);
     assert.doesNotMatch(html, /CONTENIDO/);
     assert.match(visit(admin, page.path), /CONTENIDO/);
   }

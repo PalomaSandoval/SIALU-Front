@@ -3,33 +3,56 @@ import type React from 'react';
 import EditDialog from './EditDialog.tsx';
 import NodeCombobox from './NodeCombobox.tsx';
 import { Plus, X } from 'lucide-react';
-import { PHONE_MAX, PHONE_MIN, contactTypes, isLegacyPhone, newMedium, nodeOwners, phoneDigits, valueForType } from '../types.ts';
+import { PHONE_MAX, PHONE_MIN, areaOptions, circuitPlace, contactTypes, groupOptions, isLegacyPhone, newMedium, nodeOwners, nodesIn, phoneDigits, valueForType, withArea, withGroup } from '../types.ts';
 import type { Circuit, CircuitDraft, Contact, ContactDraft, ContactType, MediumDraft, OrionNode, Provider } from '../types.ts';
 
 type Submit = (event: React.SubmitEvent<HTMLFormElement>) => Promise<void>;
 interface Common { busy: boolean; error: string; onSave: Submit }
 
+/**
+ * Adds (draft.id null) or edits a circuit. The Orion node is chosen area → group → node, from every area and group;
+ * the switch is that node's name in Orion (read only: the API saves it from Orion).
+ */
 export function CircuitForm({ draft, providers, circuits, nodes, nodesLoading, nodesError, busy, error, onChange, onSave }: Common & {
   draft: CircuitDraft | null; providers: Provider[]; circuits: Circuit[];
   nodes: OrionNode[]; nodesLoading: boolean; nodesError: string;
   onChange: React.Dispatch<React.SetStateAction<CircuitDraft | null>>;
 }) {
-  const options = providers.filter(provider => provider.vigente || provider.id === draft?.proveedor_id);
-  const owners = nodeOwners(circuits, draft?.id);
-  const nodeOptions = nodes.map(node => ({ ...node, detail: owners.has(node.node_id) ? `en uso por CID ${owners.get(node.node_id)!.cid}` : undefined }));
-  const selected = nodes.find(node => node.node_id === draft?.node_id);
-  return <EditDialog open={!!draft} title="Editar circuito" busy={busy} error={error} onClose={() => onChange(null)} onSubmit={onSave}>
+  const creating = draft?.id === null;
+  const options = providers.filter(provider => provider.vigente || (!creating && provider.id === draft?.proveedor_id));
+  const owners = nodeOwners(circuits, draft?.id ?? undefined);
+  const { area, grupo, node: selected } = draft ? circuitPlace(draft, nodes) : { area: null, grupo: null, node: undefined };
+  const areas = areaOptions(nodes);
+  const groups = groupOptions(nodes, area);
+  const nodeOptions = nodesIn(nodes, area, grupo)
+    .map(node => ({ ...node, detail: owners.has(node.node_id) ? `en uso por CID ${owners.get(node.node_id)!.cid}` : undefined }));
+  const waiting = nodesLoading ? 'Cargando…' : nodesError ? 'Nodos no disponibles' : '';
+  return <EditDialog open={!!draft} title={creating ? 'Agregar circuito' : 'Editar circuito'} busy={busy} error={error} onClose={() => onChange(null)} onSubmit={onSave}>
     {draft && <>
-      <label>Proveedor<select required value={draft.proveedor_id} onChange={event => onChange({ ...draft, proveedor_id: Number(event.target.value) })}>
+      <label>Proveedor{creating ? ' *' : ''}<select required value={draft.proveedor_id ?? ''} onChange={event => onChange({ ...draft, proveedor_id: Number(event.target.value) || null })}>
+        {creating && <option value="" disabled>Selecciona un proveedor</option>}
         {options.map(provider => <option key={provider.id} value={provider.id} disabled={!provider.vigente}>{provider.nombre}{provider.vigente ? '' : ' (inactivo)'}</option>)}
       </select></label>
       <label>Circuit ID (CID) *<input autoFocus required maxLength={30} autoComplete="off" spellCheck={false} value={draft.cid} onChange={event => onChange({ ...draft, cid: event.target.value })} /></label>
       <label>Enlace *<input required maxLength={150} value={draft.enlace} onChange={event => onChange({ ...draft, enlace: event.target.value })} /></label>
-      <NodeCombobox label="Nodo de Orion *" options={nodeOptions} value={draft.node_id} loading={nodesLoading} error={nodesError}
-        onChange={nodeId => onChange(current => current && { ...current, node_id: nodeId })} />
+      <div className="oc-field-row">
+        <label>Área de Orion *<select required disabled={!areas.length} value={area ?? ''}
+          onChange={event => onChange(current => current && withArea(current, nodes, event.target.value))}>
+          <option value="" disabled>{waiting || 'Selecciona un área'}</option>
+          {areas.map(item => <option key={item.value} value={item.value}>{item.label} ({item.count})</option>)}
+        </select></label>
+        <label>Grupo de Orion *<select required disabled={!groups.length} value={grupo ?? ''}
+          onChange={event => onChange(current => current && withGroup(current, nodes, event.target.value))}>
+          <option value="" disabled>{waiting || (area === null ? 'Elige primero el área' : 'Selecciona un grupo')}</option>
+          {groups.map(item => <option key={item.value} value={item.value}>{item.label} ({item.count})</option>)}
+        </select></label>
+      </div>
+      <NodeCombobox key={`${area}|${grupo}`} label="Nodo de Orion *" options={nodeOptions} value={draft.node_id} loading={nodesLoading} error={nodesError}
+        disabled={area === null || grupo === null}
+        onChange={nodeId => onChange(current => current && { ...current, area, grupo, node_id: nodeId })} />
       <label>Nombre del Switch (Orion)<input readOnly value={selected?.nombre ?? 'Elige un nodo de Orion'} /></label>
       <label>Capacidad (Mbps) *<input required type="number" inputMode="numeric" min={1} max={32767} step={1} value={draft.capacidad_mbps} onChange={event => onChange({ ...draft, capacidad_mbps: event.target.value })} /></label>
-      <p className="oc-hint">Los cambios se muestran en la ficha del circuito en Incidentes de Orion.</p>
+      <p className="oc-hint">{creating ? 'El circuito nuevo se muestra en la ficha de Incidentes de Orion de su nodo.' : 'Los cambios se muestran en la ficha del circuito en Incidentes de Orion.'}</p>
     </>}
   </EditDialog>;
 }

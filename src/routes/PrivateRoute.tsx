@@ -8,7 +8,7 @@ export default function PrivateRoute() {
   const { session, loading, error } = useAuth();
   if (loading) return null;
   if (!session) return <Navigate to="/login" replace />;
-  // Administración de catálogos: solo ADMINISTRADOR. Todo lo demás: ADMINISTRADOR o CONSULTA con USUARIO_LECTURA.
+  // Administración de catálogos: solo ADMINISTRADOR. Todo lo demás: ADMINISTRADOR o LECTURA con USUARIO_LECTURA.
   if (isAdminPath(pathname) ? !isAdministrator(session) : !canRead(session)) return <p role="alert">No tienes permisos para acceder a esta sección.</p>;
   return <>{error && <p role="alert">{error}</p>}<Outlet /></>;
 }

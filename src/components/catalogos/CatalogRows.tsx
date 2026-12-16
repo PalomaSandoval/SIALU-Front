@@ -5,7 +5,7 @@ import type { CatalogLabels, CatalogRowView } from './types.ts';
 interface Props {
   items: CatalogRowView[]; busy: boolean; total: number; pages: number; current: number;
   labels: CatalogLabels; onPage: (page: number) => void; onClear: () => void;
-  columnTitle?: string; columnLabels?: string[]; editLabel?: string;
+  columnTitle?: string; columnLabels?: string[]; editLabel?: string; reactivateLabel?: string;
 }
 export function CatalogSkeleton() {
   return <><style>{styles}</style><div role="status">
@@ -17,7 +17,7 @@ export function CatalogSkeleton() {
     </div>)}
   </div></>;
 }
-export default function CatalogRows({ items, busy, total, pages, current, labels, onPage, onClear, columnTitle, columnLabels, editLabel }: Props) {
+export default function CatalogRows({ items, busy, total, pages, current, labels, onPage, onClear, columnTitle, columnLabels, editLabel, reactivateLabel }: Props) {
   const id = useId();
   return <><style>{styles}</style>
     {columnTitle && <div className="catalog-column-headings" aria-hidden="true"><span>{columnTitle}</span><div>{columnLabels?.map(label => <span key={label}>{label}</span>)}</div><span /></div>}
@@ -30,10 +30,10 @@ export default function CatalogRows({ items, busy, total, pages, current, labels
       {(item.active !== undefined || item.onEdit || item.onToggle || !!item.actions?.length) && <div className="catalog-row-end">
         {item.active !== undefined && <span className={`catalog-state ${item.active ? 'active' : ''}`}><span aria-hidden="true" />{item.active ? labels.activeState : labels.inactiveState}</span>}
         {(item.onEdit || item.onToggle || !!item.actions?.length) && <div className="catalog-actions">
-          {item.actions?.map(action => <button key={action.key} className="catalog-icon-button" disabled={busy} onClick={action.onClick} aria-label={`${action.label}: ${item.title}`} title={action.label}>{action.icon}</button>)}
+          {item.actions?.map(action => <button key={action.key} className={`catalog-icon-button${action.tone === 'danger' ? ' danger' : ''}`} disabled={busy} onClick={action.onClick} aria-label={`${action.label}: ${item.title}`} title={action.label}>{action.icon}</button>)}
           {item.onEdit && <button className={`catalog-icon-button${editLabel ? ' catalog-edit-text' : ''}`} disabled={busy} onClick={item.onEdit} aria-label={`Editar ${labels.singular}${editLabel ? `: ${item.title}` : ''}`} title={`Editar ${item.title}`}><Pencil size={18} aria-hidden="true" />{editLabel}</button>}
           {item.onToggle && item.active !== undefined && <button className={`catalog-icon-button catalog-power-button ${item.active ? 'deactivate' : 'activate'}`} disabled={busy} onClick={item.onToggle}
-            aria-label={`${item.active ? 'Desactivar' : 'Activar'} ${labels.singular}`} title={`${item.active ? 'Desactivar' : 'Activar'} ${item.title}`}><Power size={18} aria-hidden="true" /></button>}
+            aria-label={`${item.active ? 'Desactivar' : reactivateLabel ?? 'Activar'} ${labels.singular}`} title={`${item.active ? 'Desactivar' : reactivateLabel ?? 'Activar'} ${item.title}`}><Power size={18} aria-hidden="true" /></button>}
         </div>}
       </div>}
     </article>)}</div>
@@ -66,6 +66,7 @@ const styles = `
 .catalog-state.active{color:var(--palette-editorialSuccessText);background:var(--palette-editorialSuccessSurface);border-color:var(--palette-editorialSuccessBorder)}
 .catalog-state.active>span{background:var(--palette-editorialSuccessDot)}
 .catalog-actions{display:flex;gap:10px}
+.catalog-icon-button.danger{color:var(--palette-errorText);border-color:var(--palette-errorBorder)}
 .catalog-icon-button{display:inline-flex;justify-content:center;align-items:center;width:44px;height:44px;flex-shrink:0;padding:0;border:1px solid var(--palette-legacyBorder);border-radius:50%;background:var(--palette-white);color:var(--palette-text);cursor:pointer}
 .catalog-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px 0;font-size:12px;color:var(--palette-muted)}
 .catalog-footer nav{display:flex;align-items:center;gap:14px}

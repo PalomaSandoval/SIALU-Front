@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import useOrionCircuits from './useOrionCircuits.ts';
 import CircuitsList from './components/CircuitsList.tsx';
 import ContactsSection from './components/ContactsSection.tsx';
@@ -11,9 +11,13 @@ export default function OrionCircuitsMain() {
       <p>  </p></div></header>
     {page.notice && <div className={`oc-notice ${page.notice.tone}`} role={page.notice.tone === 'error' ? 'alert' : 'status'}>
       <span>{page.notice.text}</span><button type="button" aria-label="Cerrar aviso" onClick={() => page.setNotice(null)}><X size={17} aria-hidden="true" /></button></div>}
-    <section className="oc-section" aria-label="Circuitos">
+    <section className="oc-section" aria-labelledby="oc-circuits-title">
+      <div className="oc-section-head"><div><h2 id="oc-circuits-title">Circuitos</h2>
+        <p className="oc-section-text">Cada circuito se asocia a un nodo de Orion de cualquier área y grupo.</p></div>
+        <button type="button" className="oc-button primary" disabled={page.busy || page.loading || !!page.loadError} onClick={page.addCircuit}>
+          <Plus size={16} aria-hidden="true" />Agregar circuito</button></div>
       <CircuitsList items={page.catalog.circuitos} nodeNames={page.nodeNames} loading={page.loading} busy={page.busy} error={page.loadError} onRetry={page.retry}
-        onEdit={page.editCircuit} onDeactivate={page.deactivateCircuit} />
+        onEdit={page.editCircuit} onDeactivate={page.deactivateCircuit} onReactivate={page.reactivateCircuit} onDelete={page.deleteCircuit} />
     </section>
     {!page.loadError && <ContactsSection items={page.catalog.contactos} loading={page.loading} busy={page.busy} onAdd={page.addContact} onEdit={page.editContact} onDeactivate={page.deactivateContact} onReactivate={page.reactivateContact} />}
     <CircuitForm draft={page.circuit} providers={page.catalog.proveedores} circuits={page.catalog.circuitos} nodes={page.nodes} nodesLoading={page.nodesLoading} nodesError={page.nodesError} busy={page.busy} error={page.formError} onChange={page.setCircuit} onSave={page.saveCircuit} />
@@ -36,7 +40,9 @@ const styles = `
 .oc-section>h2{font-size:18px;font-weight:600;margin:0 0 8px}
 .oc-section-text{margin:0 0 20px;max-width:720px;color:var(--palette-muted);line-height:1.7}
 .oc-section-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px}
+.oc-page .catalog-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.8fr) 202px;align-items:start;column-gap:32px}
 .oc-page .catalog-item-details{flex:2 1 520px;grid-template-columns:minmax(0,1.4fr) minmax(90px,.5fr) minmax(0,1.2fr)}
+.oc-page .catalog-row-end{justify-content:flex-end;width:100%}
 .oc-ends{display:flex;flex-wrap:wrap;gap:4px 8px}
 .oc-muted{color:var(--palette-muted);font-weight:400}
 .oc-nodes,.oc-media,.oc-groups{list-style:none;margin:0;padding:0}
@@ -59,7 +65,7 @@ const styles = `
 .oc-empty{padding:40px 0;text-align:center;color:var(--palette-muted);font-size:15px}
 .oc-page button:focus-visible{outline:2px solid var(--palette-muted);outline-offset:3px}
 .oc-page button:disabled{opacity:.5;cursor:default}
-@media(max-width:1100px){.oc-page .catalog-item-details{grid-template-columns:1fr 1fr}.oc-page .catalog-item-details>div:last-child{grid-column:1/-1}}
-@media(max-width:800px){.oc-page{padding:28px 20px}}
+@media(max-width:1100px){.oc-page .catalog-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.oc-page .catalog-row-end{grid-column:1/-1}.oc-page .catalog-item-details{grid-template-columns:1fr 1fr}.oc-page .catalog-item-details>div:last-child{grid-column:1/-1}}
+@media(max-width:800px){.oc-page{padding:28px 20px}.oc-page .catalog-row{grid-template-columns:minmax(0,1fr)}.oc-page .catalog-row-end{grid-column:1}.oc-page .catalog-item-name,.oc-page .catalog-item-details{width:100%}}
 @media(max-width:520px){.oc-page .catalog-item-details{grid-template-columns:1fr}.oc-groups{grid-template-columns:1fr}}
 `;

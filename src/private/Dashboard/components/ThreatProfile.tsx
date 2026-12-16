@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthProvider.tsx';
-import { canRead } from '../../auth/roles.ts';
-import { request } from '../../services/api.ts';
-import './monitoreo.css';
+import { useAuth } from '../../../auth/AuthProvider.tsx';
+import { canRead } from '../../../auth/roles.ts';
+import { request } from '../../../services/api.ts';
+import '../monitoreo.css';
 
 type SeverityKey = 'critica' | 'alta' | 'media' | 'baja' | 'informativa' | 'sin_clasificar';
 type Reference = { tipo: 'CVE' | 'URL' | 'FABRICANTE' | 'BUGTRAQ'; valor: string };

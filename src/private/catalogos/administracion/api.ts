@@ -12,7 +12,7 @@ export const definitions: Record<AdminKind, { title: string; fields: Field[] }> 
     { key: 'primer_apellido', label: 'Primer apellido', max: 50 }, { key: 'segundo_apellido', label: 'Segundo apellido', max: 50, optional: true },
     { key: 'email', label: 'Correo', type: 'email', max: 50 },
   ] },
-  // descripcion = clave técnica (ADMINISTRADOR, CONSULTA): la usan el inicio de sesión y la autorización, no cambia.
+  // descripcion = clave técnica (ADMINISTRADOR, LECTURA): la usan el inicio de sesión y la autorización, no cambia.
   'tipos-usuarios': { title: 'Roles de usuario', fields: [
     { key: 'nombre_visible', label: 'Nombre visible', max: 50 },
     { key: 'descripcion', label: 'Clave técnica', max: 50, fixedOnEdit: true, hint: 'Identifica el rol en los accesos; no se puede cambiar después del alta.' },
@@ -43,6 +43,7 @@ export async function list(kind: AdminKind, signal?: AbortSignal): Promise<Row[]
   return response.data.map(row => normalize(kind, row));
 }
 export async function save(kind: AdminKind, row: Row): Promise<void> {
+  if (!row.id && kind !== 'usuarios') throw new Error('No se pueden agregar registros en este catálogo.');
   const body = Object.fromEntries(definitions[kind].fields.filter(field => !(row.id && field.fixedOnEdit)).map(field => [field.key,
     (row[field.key] === '' || row[field.key] == null) && field.optional ? null : field.type === 'number' || field.options ? Number(row[field.key]) : row[field.key]]));
   await request(`/catalogos/${kind}${row.id ? `/${row.id}` : ''}`, { method: row.id ? 'PUT' : 'POST', body });

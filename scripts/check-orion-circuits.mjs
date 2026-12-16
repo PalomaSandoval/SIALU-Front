@@ -7,7 +7,8 @@ import { createServer } from 'vite';
 // Render the Circuitos Orion admin components with API-shaped data; no API or database calls.
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
-  const { groupContacts, circuitSearchText, switchLabel, nodeOwners, mediumError, contactErrors, contactPayloadMedia, removedMedia, phoneDigits, valueForType } = await server.ssrLoadModule('/src/private/catalogos/circuitos/types.ts');
+  const { groupContacts, circuitSearchText, switchLabel, nodeOwners, mediumError, contactErrors, contactPayloadMedia, removedMedia, phoneDigits, valueForType,
+    circuitDeletionText, NO_VALUE, areaOptions, groupOptions, nodesIn, circuitPlace, withArea, withGroup } = await server.ssrLoadModule('/src/private/catalogos/circuitos/types.ts');
   const { filterNodes, nodeOptionLabel } = await server.ssrLoadModule('/src/private/catalogos/circuitos/components/NodeCombobox.tsx');
   const { default: CircuitsList } = await server.ssrLoadModule('/src/private/catalogos/circuitos/components/CircuitsList.tsx');
   const { default: ContactsSection } = await server.ssrLoadModule('/src/private/catalogos/circuitos/components/ContactsSection.tsx');
@@ -79,23 +80,44 @@ try {
   assert.equal(switchLabel(159, { 159: 'chamizal.fcpys.uach.mx' }), 'chamizal.fcpys.uach.mx');
   assert.equal(switchLabel(57, {}), 'Nombre no disponible (Node ID 57)');
 
-  // List: vigente circuits can be edited and deactivated; inactive ones are read only (no reactivation).
-  const list = render(CircuitsList, { items: circuits, nodeNames: { 159: 'chamizal.fcpys.uach.mx' }, loading: false, busy: false, error: '', onRetry: noop,
-    onEdit: noop, onDeactivate: asyncNoop });
+  // List: the main view shows only active circuits (edit, deactivate, delete); a deactivated one is under «Inactivos»,
+  // where it can be reactivated or deleted. There is no «Todos» tab.
+  const listProps = { items: circuits, nodeNames: { 159: 'chamizal.fcpys.uach.mx' }, loading: false, busy: false, error: '', onRetry: noop,
+    onEdit: noop, onDeactivate: asyncNoop, onReactivate: asyncNoop, onDelete: asyncNoop };
+  const list = render(CircuitsList, listProps);
   assert.match(list, /<h2[^>]*>Juárez<\/h2>/);
+  assert.doesNotMatch(list, /<h2[^>]*>Delicias<\/h2>/, 'a deactivated circuit is not in the main list');
   assert.match(list, /<dt>CID<\/dt><dd>26002-ETH-002<\/dd>/);
   assert.match(list, /chamizal.fcpys.uach.mx · Node ID 159/);
   assert.match(list, /Switch \(Orion\)/);
   assert.match(list, /150 Mbps/);
-  assert.match(list, /Vigentes <span>1/);
-  assert.match(list, /Inactivos <span>1/);
+  assert.match(list, /aria-pressed="true"[^>]*>Vigentes <span>1/);
+  assert.match(list, /aria-pressed="false"[^>]*>Inactivos <span>1/);
+  assert.doesNotMatch(list, />Todos <span>/);
   assert.equal((list.match(/aria-label="Editar circuito"/g) ?? []).length, 1);
   assert.equal((list.match(/aria-label="Desactivar circuito"/g) ?? []).length, 1);
+  assert.match(list, /class="catalog-icon-button danger"[^>]*aria-label="Eliminar permanentemente: Juárez"/);
   assert.doesNotMatch(list, /aria-label="Activar circuito"/);
-  assert.doesNotMatch(list, /Editar asociación del NodeID 159/);
-  assert.doesNotMatch(list, /Desactivar asociación del NodeID 159/);
-  assert.match(list, /Asociación inactiva/);
-  assert.doesNotMatch(list, /Desactivar asociación del NodeID 57/);
+  assert.doesNotMatch(list, /Editar asociación del NodeID 159|Desactivar asociación del NodeID 159/);
+  const inactiveList = render(CircuitsList, { ...listProps, initialStatus: 'inactive' });
+  assert.match(inactiveList, /<h2[^>]*>Delicias<\/h2>/);
+  assert.doesNotMatch(inactiveList, /<h2[^>]*>Juárez<\/h2>/);
+  assert.match(inactiveList, /aria-pressed="true"[^>]*>Inactivos <span>1/);
+  assert.match(inactiveList, /aria-label="Eliminar permanentemente: Delicias"/, 'an inactive circuit can be deleted');
+  assert.match(inactiveList, /aria-label="Reactivar circuito"/, 'an inactive circuit can be reactivated');
+  assert.doesNotMatch(inactiveList, /aria-label="(Editar|Desactivar|Activar) circuito"/);
+  assert.match(inactiveList, /Asociación inactiva/);
+  // Once deleted (gone from the API data) it is not under «Inactivos» either.
+  const afterDelete = render(CircuitsList, { ...listProps, items: [circuits[0]], initialStatus: 'inactive' });
+  assert.match(afterDelete, /Inactivos <span>0/);
+  assert.doesNotMatch(afterDelete, /Delicias/);
+  // Confirmation: says it cannot be undone and what is (and is not) deleted.
+  const activeText = circuitDeletionText(circuits[0]);
+  assert.match(activeText, /^Esta acción no se puede deshacer\./);
+  assert.match(activeText, /CID 26002-ETH-002 \(Enlace Juárez\) de Bestel y su asociación con el Node ID 159\./);
+  assert.match(activeText, /Bestel y sus contactos se conservan\./);
+  assert.match(circuitDeletionText(circuits[1]), /\(inactivo\) de Bestel y sus 2 asociaciones con nodos de Orion \(Node ID 56, 57\)/);
+  assert.match(circuitDeletionText({ ...circuits[0], nodos: [] }), /Se borrará de la base .* \(no tiene asociaciones con nodos de Orion\)\./);
 
   // Contacts: grouped actions for editing and changing status; no provider deactivation offered.
   const section = render(ContactsSection, { items: [...contacts, { id: 10, proveedor_id: 1, proveedor: 'Bestel', nombre: 'Baja', tipo: 'CORREO', valor: 'baja@example.com', vigente: false }],
@@ -120,10 +142,11 @@ try {
   assert.doesNotMatch(section, /Desactivar proveedor|Desactivar Bestel/i);
   assert.doesNotMatch(section, /prioridad|escalamiento|oc-order/i);
 
-  // Node combobox: search by NodeID or by name (accents and case ignored); only CERT/WAN options are offered by the API.
+  // Node combobox: search by NodeID or by name (accents and case ignored).
+  const wan = { area: 'CERT', grupo: 'WAN' };
   const orionNodes = [
-    { node_id: 159, nombre: 'chamizal.fcpys.uach.mx' }, { node_id: 91, nombre: 'Sw_Faciatec_Cuauhtémoc' },
-    { node_id: 56, nombre: 'Sw_FCA_Delicias_L3' }, { node_id: 55, nombre: 'Sw_FEI' }, { node_id: 171, nombre: 'Sw_Interno_Cuauhtémoc' },
+    { node_id: 159, nombre: 'chamizal.fcpys.uach.mx', ...wan }, { node_id: 91, nombre: 'Sw_Faciatec_Cuauhtémoc', ...wan },
+    { node_id: 56, nombre: 'Sw_FCA_Delicias_L3', ...wan }, { node_id: 55, nombre: 'Sw_FEI', ...wan }, { node_id: 171, nombre: 'Sw_Interno_Cuauhtémoc', ...wan },
   ];
   assert.deepEqual(filterNodes(orionNodes, '55').map(node => node.node_id), [55]);
   assert.deepEqual(filterNodes(orionNodes, '5').map(node => node.node_id), [56, 55, 159]);
@@ -134,13 +157,37 @@ try {
   assert.equal(filterNodes(orionNodes, '').length, 5);
   assert.equal(nodeOptionLabel(orionNodes[3]), 'Sw_FEI · NodeID 55');
   const vigenteOwner = [{ ...circuits[0] }, { ...circuits[1], vigente: true }];
+
+  // Area → group → node: every area and group the API returns, nodes without one grouped under «Sin área» / «Sin grupo».
+  const allNodes = [...orionNodes,
+    { node_id: 23, nombre: 'Sw_Rectoria', area: 'CERT', grupo: 'MAN' }, { node_id: 3, nombre: 'dns.uach.mx', area: 'CERT-SERVERS', grupo: 'WAN' },
+    { node_id: 900, nombre: 'Sw_Otra_Area', area: 'OTRA', grupo: 'Campus 10' }, { node_id: 901, nombre: 'Sw_Otra_2', area: 'OTRA', grupo: 'Campus 2' },
+    { node_id: 902, nombre: 'Sw_Sin_Area', area: null, grupo: null }];
+  assert.deepEqual(areaOptions(allNodes).map(item => [item.label, item.count]), [['CERT', 6], ['CERT-SERVERS', 1], ['OTRA', 2], ['Sin área', 1]]);
+  assert.equal(areaOptions(allNodes).at(-1).value, NO_VALUE);
+  assert.deepEqual(groupOptions(allNodes, 'CERT').map(item => item.label), ['MAN', 'WAN']);
+  assert.deepEqual(groupOptions(allNodes, 'OTRA').map(item => item.label), ['Campus 2', 'Campus 10']);
+  assert.deepEqual(groupOptions(allNodes, null), []);
+  assert.deepEqual(nodesIn(allNodes, 'CERT', 'MAN').map(node => node.node_id), [23]);
+  assert.deepEqual(nodesIn(allNodes, NO_VALUE, NO_VALUE).map(node => node.node_id), [902]);
+  assert.deepEqual(nodesIn(allNodes, 'CERT', null), [], 'no nodes until the group is chosen');
+  const blank = { id: null, proveedor_id: 1, cid: '', enlace: '', capacidad_mbps: '', area: null, grupo: null, node_id: null };
+  // Editing: the selected node's own area and group are shown; choosing another area drops a node that is not in it.
+  const editing = { ...blank, id: 6, node_id: 23 };
+  assert.deepEqual((({ area, grupo }) => [area, grupo])(circuitPlace(editing, allNodes)), ['CERT', 'MAN']);
+  assert.deepEqual(withArea(editing, allNodes, 'CERT'), { ...editing, area: 'CERT', grupo: 'MAN' }, 'same area keeps node and group');
+  assert.deepEqual(withArea(editing, allNodes, 'CERT-SERVERS'), { ...editing, area: 'CERT-SERVERS', grupo: 'WAN', node_id: null }, 'single group is preselected');
+  assert.deepEqual(withArea(editing, allNodes, 'OTRA'), { ...editing, area: 'OTRA', grupo: null, node_id: null });
+  assert.deepEqual(withGroup(editing, allNodes, 'WAN'), { ...editing, area: 'CERT', grupo: 'WAN', node_id: null });
+  assert.deepEqual(withGroup(editing, allNodes, 'MAN'), { ...editing, area: 'CERT', grupo: 'MAN' });
+  assert.deepEqual(circuitPlace(blank, allNodes), { area: null, grupo: null, node: undefined });
   assert.deepEqual([...nodeOwners(vigenteOwner, 6).keys()], [56]);
   assert.deepEqual([...nodeOwners(circuits, 6).keys()], [], 'an inactive circuit does not hold its NodeID');
 
   // Forms: closed renders nothing interactive; open renders labelled fields and an accessible title.
   const nodeProps = { nodes: orionNodes, nodesLoading: false, nodesError: '' };
   assert.doesNotMatch(render(CircuitForm, { draft: null, providers: [], circuits, ...nodeProps, busy: false, error: '', onChange: noop, onSave: asyncNoop }), /<form/);
-  const circuitForm = render(CircuitForm, { draft: { id: 6, proveedor_id: 1, cid: '26002-ETH-002', enlace: 'Juárez', capacidad_mbps: '150', node_id: 159 },
+  const circuitForm = render(CircuitForm, { draft: { id: 6, proveedor_id: 1, cid: '26002-ETH-002', enlace: 'Juárez', capacidad_mbps: '150', area: null, grupo: null, node_id: 159 },
     providers: [{ id: 1, nombre: 'Bestel', vigente: true }], circuits: vigenteOwner, ...nodeProps, busy: false, error: 'Ya existe otro circuito con ese CID.', onChange: noop, onSave: asyncNoop });
   assert.match(circuitForm, /aria-labelledby="[^"]+"/);
   assert.match(circuitForm, /Circuit ID \(CID\) \*<input/);
@@ -150,11 +197,36 @@ try {
   assert.match(circuitForm, /role="listbox"/);
   assert.match(circuitForm, /NodeID 56 · en uso por CID 26002-ETH-005/);
   assert.match(circuitForm, /Switch \(Orion\)<input readOnly="" value="chamizal.fcpys.uach.mx"/);
+  assert.match(circuitForm, /<h2[^>]*>Editar circuito<\/h2>/);
+  assert.match(circuitForm, /Área de Orion \*<select required=""><option value="" disabled="">Selecciona un área<\/option><option value="CERT" selected="">CERT \(5\)<\/option><\/select>/);
+  assert.match(circuitForm, /Grupo de Orion \*<select required=""><option value="" disabled="">Selecciona un grupo<\/option><option value="WAN" selected="">WAN \(5\)<\/option><\/select>/);
+  assert.doesNotMatch(circuitForm, /CERT \/ WAN|área CERT|grupo WAN/);
   assert.doesNotMatch(circuitForm, /Editar asociación|Desactivar asociación/);
-  const noNode = render(CircuitForm, { draft: { id: 6, proveedor_id: 1, cid: '26002-ETH-002', enlace: 'Juárez', capacidad_mbps: '150', node_id: null },
+  const noNode = render(CircuitForm, { draft: { id: 6, proveedor_id: 1, cid: '26002-ETH-002', enlace: 'Juárez', capacidad_mbps: '150', area: null, grupo: null, node_id: null },
     providers: [{ id: 1, nombre: 'Bestel', vigente: true }], circuits, ...nodeProps, busy: false, error: '', onChange: noop, onSave: asyncNoop });
   assert.match(noNode, /Switch \(Orion\)<input readOnly="" value="Elige un nodo de Orion"/);
   assert.match(circuitForm, /role="alert">Ya existe otro circuito con ese CID./);
+  // Add form: provider placeholder (active providers only), area of any value, group and node disabled until chosen.
+  const addProviders = [{ id: 1, nombre: 'Bestel', vigente: true }, { id: 2, nombre: 'Otro', vigente: false }];
+  const addProps = { providers: addProviders, circuits: vigenteOwner, nodes: allNodes, nodesLoading: false, nodesError: '', busy: false, error: '', onChange: noop, onSave: asyncNoop };
+  const addForm = render(CircuitForm, { ...addProps, draft: { ...blank, proveedor_id: null } });
+  assert.match(addForm, /<h2[^>]*>Agregar circuito<\/h2>/);
+  assert.match(addForm, /Proveedor \*<select required=""><option value="" disabled="" selected="">Selecciona un proveedor<\/option><option value="1">Bestel<\/option><\/select>/);
+  assert.match(addForm, /<option value="CERT-SERVERS">CERT-SERVERS \(1\)<\/option><option value="OTRA">OTRA \(2\)<\/option><option value="__sin_valor__">Sin área \(1\)<\/option>/);
+  assert.match(addForm, /Grupo de Orion \*<select required="" disabled=""><option value="" disabled="" selected="">Elige primero el área<\/option><\/select>/);
+  assert.match(addForm, /role="combobox"[^>]*disabled=""/);
+  assert.match(addForm, /Elige primero el área y el grupo./);
+  assert.match(addForm, /Switch \(Orion\)<input readOnly="" value="Elige un nodo de Orion"/);
+  const addChosen = render(CircuitForm, { ...addProps, draft: { ...blank, area: 'CERT', grupo: 'MAN', node_id: 23 } });
+  assert.match(addChosen, /<option value="MAN" selected="">MAN \(1\)<\/option><option value="WAN">WAN \(5\)<\/option>/);
+  assert.match(addChosen, /role="combobox"[^>]*value="Sw_Rectoria · NodeID 23"/);
+  assert.doesNotMatch(addChosen, /role="combobox"[^>]*disabled=""/);
+  assert.equal((addChosen.match(/role="option"/g) ?? []).length, 1, 'only the nodes of the chosen area and group');
+  assert.match(addChosen, /Switch \(Orion\)<input readOnly="" value="Sw_Rectoria"/);
+  const addInUse = render(CircuitForm, { ...addProps, draft: { ...blank, area: 'CERT', grupo: 'WAN', node_id: null } });
+  assert.match(addInUse, /NodeID 159 · en uso por CID 26002-ETH-002/, 'when adding, every active circuit holds its node');
+  const addLoading = render(CircuitForm, { ...addProps, nodes: [], nodesLoading: true, draft: blank });
+  assert.match(addLoading, /Área de Orion \*<select required="" disabled=""><option value="" disabled="" selected="">Cargando…<\/option>/);
   // Contact form: the same form adds and edits a whole contact; each phone or e-mail is a Tipo + Valor row.
   const providers = [{ id: 1, nombre: 'Bestel', vigente: true }, { id: 2, nombre: 'Otro', vigente: false }];
   const contactProps = { providers, contacts, error: '', rowErrors: {}, onChange: noop, onSave: asyncNoop };
@@ -184,6 +256,15 @@ try {
   assert.doesNotMatch(newForm, /prioridad|escalamiento|Orden/i);
   const single = render(ContactForm, { ...contactProps, busy: false, draft: { id: 1, proveedor_id: 1, nombre: 'Atención BESTEL', stored: [contacts[0]], medios: [legacyRow] } });
   assert.match(single, /<button type="button" class="oc-medium-remove" disabled=""/, 'the last row cannot be removed');
+
+  // Page: «Agregar circuito» next to the circuits heading (disabled while the first load runs, as in SSR).
+  const { default: OrionCircuitsMain } = await server.ssrLoadModule('/src/private/catalogos/circuitos/Main.tsx');
+  const { ConfirmationProvider } = await server.ssrLoadModule('/src/components/confirmation/ConfirmationProvider.tsx');
+  const { MemoryRouter } = await import('react-router-dom');
+  const pageHtml = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ConfirmationProvider, null, createElement(OrionCircuitsMain))));
+  assert.match(pageHtml, /<h2 id="oc-circuits-title">Circuitos<\/h2>/);
+  assert.match(pageHtml, /<button type="button" class="oc-button primary" disabled=""><svg[^>]*>.*?<\/svg>Agregar circuito<\/button>/);
+  assert.doesNotMatch(pageHtml, /CERT \/ WAN|área CERT/);
 
   console.log('check-orion-circuits: OK');
 } finally {

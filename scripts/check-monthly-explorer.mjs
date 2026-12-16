@@ -189,7 +189,7 @@ try {
   assert.deepEqual(general.filterContext('', '["CERT","SITE"]'), { area: 'CERT', group: 'SITE' }, 'group chosen without area');
   assert.deepEqual(general.filterContext('[null]', '[null,"SITE"]'), { area: null, group: 'SITE' });
   assert.equal(pdf.pdfFilename(twin), 'Estadisticas de los enlaces y nodos noviembre del 2026.pdf');
-  const explorerPage = readFileSync(new URL('../src/private/reporteMensual/main.tsx', import.meta.url), 'utf8');
+  const explorerPage = readFileSync(new URL('../src/private/reporteMensual/Main.tsx', import.meta.url), 'utf8');
   assert.ok(explorerPage.includes('pdf.exportPdf(shown, viewSelection(') && explorerPage.includes('MonthlyPdfExportMenu'),
     'the export menu downloads the active view');
   const routes = readFileSync(new URL('../src/routes/AppRoutes.tsx', import.meta.url), 'utf8');

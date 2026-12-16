@@ -23,6 +23,8 @@ export const dayStates = (report: Report): DayState[] =>
   Array.from({ length: report.dias_mes }, (_, i) => report.dias.find(d => d.dia === i + 1)?.estado ?? 'completo');
 
 export const areaName = (area: string | null) => area ?? 'Sin área';
+/** "2026-11-23 14:45:59" (Orion local time, as stored) → "23/11/2026 14:45". */
+export const orionTime = (local: string) => `${local.slice(8, 10)}/${local.slice(5, 7)}/${local.slice(0, 4)} ${local.slice(11, 16)}`;
 export const groupName = (group: string | null) => group ?? 'Sin grupo';
 
 /** The API's "44.220" → 44220. */

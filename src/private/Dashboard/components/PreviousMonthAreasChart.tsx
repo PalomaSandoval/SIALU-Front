@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ApiError, request } from '../../../services/api.ts';
-import type { Report } from './OrionMonthlyAvailability.tsx';
-import { MonthlyAvailabilityChart } from './MonthlyAvailabilityChart.tsx';
-import { AREAS_CHART_TITLE, buildView, dayStates, monthName, monthOnly } from '../monthlyExplorer.ts';
-import '../../catalogos/catalog-admin.css';
-import '../orion-monthly-availability.css';
-import '../orion-monthly-explorer.css';
+import type { Report } from '../../reporteMensual/components/OrionMonthlyAvailability.tsx';
+import { MonthlyAvailabilityChart } from '../../reporteMensual/components/MonthlyAvailabilityChart.tsx';
+import { AREAS_CHART_TITLE, buildView, dayStates, monthName, monthOnly } from '../../reporteMensual/monthlyExplorer.ts';
+import '../../../styles/catalog-admin.css';
+import '../../reporteMensual/orion-monthly-availability.css';
+import '../../reporteMensual/orion-monthly-explorer.css';
 
 const BASE = '/monitoreo/disponibilidad/reporte-mensual';
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import type { ThreatPeriod } from './ThreatSeverityPanel.tsx';
+import type { ThreatPeriod } from './components/ThreatSeverityPanel.tsx';
 
 const periods = [
   { value: 'today', label: 'Hoy' },

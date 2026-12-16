@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthProvider.tsx';
-import { canRead } from '../../auth/roles.ts';
-import { request } from '../../services/api.ts';
-import { threatPeriodSearch } from './useThreatPeriod.tsx';
-import './monitoreo.css';
+import { useAuth } from '../../../auth/AuthProvider.tsx';
+import { canRead } from '../../../auth/roles.ts';
+import { request } from '../../../services/api.ts';
+import { threatPeriodSearch } from '../useThreatPeriod.tsx';
+import '../monitoreo.css';
 
 type SeverityKey = 'critica' | 'alta' | 'media' | 'baja' | 'informativa' | 'sin_clasificar';
 type Threat = { clave: string; threat_id: string | null; nombre: string | null; subtipo: string | null; eventos: number; ultima_deteccion: string };

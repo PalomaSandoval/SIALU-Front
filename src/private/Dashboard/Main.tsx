@@ -1,10 +1,10 @@
 import { FileDown } from 'lucide-react';
-import ThreatSeverityPanel from './ThreatSeverityPanel.tsx';
+import ThreatSeverityPanel from './components/ThreatSeverityPanel.tsx';
 import { useThreatPeriod } from './useThreatPeriod.tsx';
-import PreviousMonthAreasChart from '../reporteMensual/components/PreviousMonthAreasChart.tsx';
+import PreviousMonthAreasChart from './components/PreviousMonthAreasChart.tsx';
 import './monitoreo.css';
 
-export default function MonitoreoMain() {
+export default function DashboardMain() {
   const { period, scope, controls } = useThreatPeriod();
   const generated = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeStyle: 'short' }).format(new Date());
 

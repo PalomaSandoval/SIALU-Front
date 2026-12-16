@@ -2,15 +2,15 @@ import { Search } from 'lucide-react';
 import type { CatalogLabels, CatalogStatus } from './types.ts';
 
 interface Props {
-  status: CatalogStatus; search: string; loading: boolean; showStatus: boolean;
+  status: CatalogStatus; search: string; loading: boolean; showStatus: boolean; statuses?: readonly CatalogStatus[];
   counts: Record<CatalogStatus, number>; labels: CatalogLabels;
   onStatus: (value: CatalogStatus) => void; onSearch: (value: string) => void;
 }
-export default function CatalogFilters({ status, search, loading, showStatus, counts, labels, onStatus, onSearch }: Props) {
+export default function CatalogFilters({ status, search, loading, showStatus, statuses = ['all', 'active', 'inactive'], counts, labels, onStatus, onSearch }: Props) {
   return <><style>{styles}</style>
     <div className="catalog-toolbar">
       {showStatus && <div className="catalog-tabs" role="group" aria-label="Filtrar por estado">
-        {(['all', 'active', 'inactive'] as const).map(value => <button key={value}
+        {statuses.map(value => <button key={value}
           aria-pressed={status === value} className={status === value ? 'selected' : ''} onClick={() => onStatus(value)}>
           {labels[value]} <span>{loading ? '—' : counts[value]}</span>
         </button>)}

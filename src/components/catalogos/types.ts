@@ -12,6 +12,8 @@ export interface CatalogDetail<T> {
 }
 export interface CatalogAction<T> {
   key: string; label: string; icon: ReactNode; onClick: (item: T) => void;
+  /** 'danger' for irreversible actions (e.g. permanent deletion). */
+  tone?: 'danger';
 }
 export interface CatalogListProps<T> {
   items: readonly T[];
@@ -25,8 +27,12 @@ export interface CatalogListProps<T> {
   actions?: readonly CatalogAction<T>[];
   loading?: boolean; busy?: boolean; error?: string; pageSize?: number;
   labels?: Partial<CatalogLabels>;
+  /** Status tabs to offer (default: all, active and inactive) and the one selected first (default: the first offered). */
+  statuses?: readonly CatalogStatus[];
+  initialStatus?: CatalogStatus;
   columnTitle?: string;
   editLabel?: string;
+  reactivateLabel?: string;
   onClearFilters?: () => void;
   onRetry?: () => void;
   onEdit?: (item: T) => void;
@@ -39,5 +45,5 @@ export interface CatalogRowView {
   key: Key; title: string; subtitle?: string; imageUrl?: string | null; active?: boolean;
   details: { key: string; label: string; value: ReactNode }[];
   onEdit?: () => void; onToggle?: () => void;
-  actions?: { key: string; label: string; icon: ReactNode; onClick: () => void }[];
+  actions?: { key: string; label: string; icon: ReactNode; onClick: () => void; tone?: 'danger' }[];
 }

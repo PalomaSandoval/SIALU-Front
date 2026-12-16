@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useHref, useLinkClickHandler, useLocation } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthProvider.tsx';
-import { canRead } from '../../auth/roles.ts';
-import { request } from '../../services/api.ts';
-import { threatPeriodSearch } from './useThreatPeriod.tsx';
+import { useAuth } from '../../../auth/AuthProvider.tsx';
+import { canRead } from '../../../auth/roles.ts';
+import { request } from '../../../services/api.ts';
+import { threatPeriodSearch } from '../useThreatPeriod.tsx';
 
 type SeverityKey = 'critica' | 'alta' | 'media' | 'baja' | 'informativa' | 'sin_clasificar';
 type ThreatSeverity = {

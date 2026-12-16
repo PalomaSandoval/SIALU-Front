@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Menu, Search, X } from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Menu, Search } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider.tsx';
 import { canRead, isAdminPath, isAdministrator } from '../../auth/roles.ts';
 import { menuPages } from '../sidebar/menu.ts';
 import UserMenu from './components/UserMenu.tsx';
-import { threatPeriodSearch } from '../monitoreo/useThreatPeriod.tsx';
+import Breadcrumbs from './components/Breadcrumbs.tsx';
+import SearchDialog from './components/SearchDialog.tsx';
+import { threatPeriodSearch } from '../Dashboard/useThreatPeriod.tsx';
 
 export default function Navbar({ onToggle, expanded }: { onToggle: () => void; expanded: boolean }) {
   const { pathname, search } = useLocation();
@@ -55,30 +57,14 @@ export default function Navbar({ onToggle, expanded }: { onToggle: () => void; e
     <div className="navbar-leading">
       <button className="navbar-toggle navbar-toggle-mobile" type="button" onClick={onToggle}
         aria-label="Alternar menú lateral" aria-controls="private-sidebar" aria-expanded={expanded}><Menu size={20} aria-hidden="true" /></button>
-      <nav className="navbar-breadcrumb" aria-label="Ruta de navegación">
-        <ol>{breadcrumbs.map(crumb => <li key={`${crumb.label}-${crumb.to}`}>
-          {crumb.label === 'Orion' ? <span>{crumb.label}</span> : <Link to={crumb.to}>{crumb.label}</Link>}
-          <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
-        </li>)}<li><span aria-current="page">{title}</span></li></ol>
-      </nav>
+      <Breadcrumbs breadcrumbs={breadcrumbs} title={title} />
     </div>
     <div className="navbar-actions">
       <button className="navbar-icon-button" type="button" aria-label="Buscar páginas (Ctrl+K)" title="Buscar · Ctrl+K"
         onClick={() => setSearchOpen(true)}><Search size={19} strokeWidth={1.8} aria-hidden="true" /></button>
       <UserMenu />
     </div>
-    {searchOpen && <div className="navbar-search-overlay" onPointerDown={event => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
-      <div className="navbar-search-dialog" role="dialog" aria-modal="true" aria-label="Buscar páginas">
-        <div className="navbar-search-field"><Search size={19} aria-hidden="true" />
-          <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar páginas…" aria-label="Buscar páginas" />
-          <button type="button" onClick={() => setSearchOpen(false)} aria-label="Cerrar búsqueda"><X size={18} aria-hidden="true" /></button>
-        </div>
-        <div className="navbar-search-results">
-          {results.length ? results.map(page => <NavLink key={page.path} to={page.path} onClick={() => { setSearchOpen(false); setQuery(''); }}>
-            <span>{page.title}</span>{page.section && <small>{page.section}</small>}
-          </NavLink>) : <p>No se encontraron páginas.</p>}
-        </div>
-      </div>
-    </div>}
+    {searchOpen && <SearchDialog inputRef={searchInput} query={query} onQueryChange={setQuery} results={results}
+      onClose={() => setSearchOpen(false)} onSelect={() => { setSearchOpen(false); setQuery(''); }} />}
   </header>;
 }

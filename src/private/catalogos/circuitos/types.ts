@@ -12,9 +12,19 @@ export interface Contact {
 }
 export interface CircuitCatalog { fuente_id: number; proveedores: Provider[]; circuitos: Circuit[]; contactos: Contact[] }
 
-/** Orion node a circuit may be linked to (area CERT, group WAN), from GET /catalogos/circuitos-bestel/nodos. */
-export interface OrionNode { node_id: number; nombre: string }
-export interface CircuitDraft { id: number; proveedor_id: number; cid: string; enlace: string; capacidad_mbps: string; node_id: number | null }
+/**
+ * Orion node a circuit may be linked to, from GET /catalogos/circuitos-bestel/nodos: any node with a name, of any area
+ * (Orion Department) and group (Orion City); area / grupo are null when Orion has no value.
+ */
+export interface OrionNode { node_id: number; nombre: string; area: string | null; grupo: string | null }
+/**
+ * The circuit form, for adding (id null) or editing. `area` and `grupo` narrow the node list (null: not chosen yet;
+ * NO_VALUE: nodes without one). While editing they stay null until changed, and the form shows the node's own.
+ */
+export interface CircuitDraft {
+  id: number | null; proveedor_id: number | null; cid: string; enlace: string; capacidad_mbps: string;
+  area: string | null; grupo: string | null; node_id: number | null;
+}
 /** One phone or e-mail inside the contact form. `original` is the stored type and value (null for a new one). */
 export interface MediumDraft { key: string; id: number | null; tipo: ContactType; valor: string; original: { tipo: ContactType; valor: string } | null }
 /**
@@ -151,4 +161,58 @@ export function nodeOwners(circuits: readonly Circuit[], circuitId: number | und
 
 export function circuitLabel(circuit: Pick<Circuit, 'cid' | 'enlace'>): string {
   return `CID ${circuit.cid} (Enlace ${circuit.enlace})`;
+}
+
+/** Confirmation text for the permanent deletion of a circuit (active or inactive) and its NodeID associations. */
+export function circuitDeletionText(item: Circuit): string {
+  const links = item.nodos.length;
+  const ids = [...new Set(item.nodos.map(link => link.node_id))];
+  const what = links === 0 ? '(no tiene asociaciones con nodos de Orion)'
+    : links === 1 ? `y su asociación con el Node ID ${ids[0]}` : `y sus ${links} asociaciones con nodos de Orion (Node ID ${ids.join(', ')})`;
+  return `Esta acción no se puede deshacer. Se ${links ? 'borrarán' : 'borrará'} de la base el circuito ${circuitLabel(item)}${item.vigente ? '' : ' (inactivo)'} de ${item.proveedor} ${what}. ${item.proveedor} y sus contactos se conservan.`;
+}
+
+/** Select value for nodes without an area or a group in Orion. */
+export const NO_VALUE = '__sin_valor__';
+export const nodeArea = (node: OrionNode): string => node.area ?? NO_VALUE;
+export const nodeGroup = (node: OrionNode): string => node.grupo ?? NO_VALUE;
+export interface PlaceOption { value: string; label: string; count: number }
+
+/** Distinct values, alphabetically (numbers in order), the "without value" option last. */
+function placeOptions(nodes: readonly OrionNode[], valueOf: (node: OrionNode) => string, empty: string): PlaceOption[] {
+  const counts = new Map<string, number>();
+  for (const node of nodes) counts.set(valueOf(node), (counts.get(valueOf(node)) ?? 0) + 1);
+  return [...counts].map(([value, count]) => ({ value, count, label: value === NO_VALUE ? empty : value }))
+    .sort((a, b) => Number(a.value === NO_VALUE) - Number(b.value === NO_VALUE) || a.label.localeCompare(b.label, 'es-MX', { numeric: true, sensitivity: 'base' }));
+}
+export function areaOptions(nodes: readonly OrionNode[]): PlaceOption[] {
+  return placeOptions(nodes, nodeArea, 'Sin área');
+}
+export function groupOptions(nodes: readonly OrionNode[], area: string | null): PlaceOption[] {
+  return area === null ? [] : placeOptions(nodes.filter(node => nodeArea(node) === area), nodeGroup, 'Sin grupo');
+}
+/** Nodes of the chosen area and group; none until both are chosen. */
+export function nodesIn(nodes: readonly OrionNode[], area: string | null, grupo: string | null): OrionNode[] {
+  return area === null || grupo === null ? [] : nodes.filter(node => nodeArea(node) === area && nodeGroup(node) === grupo);
+}
+
+/**
+ * Area, group and node the circuit form shows: those chosen, or else the selected node's own (editing). Changing the
+ * area keeps the node only if it belongs to it and picks the group when the area has only one; changing the group
+ * keeps the node only if it belongs to it.
+ */
+export function circuitPlace(draft: CircuitDraft, nodes: readonly OrionNode[]): { area: string | null; grupo: string | null; node: OrionNode | undefined } {
+  const node = nodes.find(item => item.node_id === draft.node_id);
+  return { node, area: draft.area ?? (node ? nodeArea(node) : null), grupo: draft.grupo ?? (node && draft.area === null ? nodeGroup(node) : null) };
+}
+export function withArea(draft: CircuitDraft, nodes: readonly OrionNode[], area: string): CircuitDraft {
+  const { node } = circuitPlace(draft, nodes);
+  const groups = groupOptions(nodes, area);
+  const keep = node && nodeArea(node) === area;
+  const grupo = keep ? nodeGroup(node) : groups.length === 1 ? groups[0].value : null;
+  return { ...draft, area, grupo, node_id: keep ? draft.node_id : null };
+}
+export function withGroup(draft: CircuitDraft, nodes: readonly OrionNode[], grupo: string): CircuitDraft {
+  const { area, node } = circuitPlace(draft, nodes);
+  return { ...draft, area, grupo, node_id: node && nodeGroup(node) === grupo && nodeArea(node) === area ? draft.node_id : null };
 }

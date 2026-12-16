@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Context } from '../monthlyExplorer.ts';
 import { MonthlyGroupBars } from './MonthlyGroupBars.tsx';
-import '../../catalogos/catalog-admin.css';
+import '../../../styles/catalog-admin.css';
 import '../orion-monthly-availability.css';
 
 type DayInfo = { dia: number; estado: 'completo' | 'en_curso' | 'futuro' };

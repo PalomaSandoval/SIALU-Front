@@ -3,7 +3,7 @@ import type React from 'react';
 import { request } from '../../../services/api.ts';
 import { useConfirmation } from '../../../components/confirmation/ConfirmationProvider.tsx';
 import useEditConfirmation from '../../../components/confirmation/useEditConfirmation.ts';
-import { circuitLabel, contactErrors, contactPayloadMedia, contactTypes, newMedium, nodeOwners, removedMedia, storedMedium } from './types.ts';
+import { circuitDeletionText, circuitLabel, contactErrors, contactPayloadMedia, contactTypes, newMedium, nodeOwners, removedMedia, storedMedium } from './types.ts';
 import type { Circuit, CircuitCatalog, CircuitDraft, ContactDraft, ContactGroup, OrionNode } from './types.ts';
 
 const BASE = '/catalogos/circuitos-bestel';
@@ -48,7 +48,7 @@ export default function useOrionCircuits() {
     return () => controller.abort();
   }, [revision]);
 
-  // Nodes a circuit may be linked to: Orion area CERT, group WAN (the API applies the same filter on save).
+  // Nodes a circuit may be linked to: every Orion node with a name, of any area and group (the API checks the node on save).
   useEffect(() => {
     const controller = new AbortController();
     setNodesLoading(true); setNodesError('');
@@ -62,7 +62,7 @@ export default function useOrionCircuits() {
   const reload = () => setRevision(value => value + 1);
 
   /** Sends one write, then always refreshes the list (the server is the source of truth) and shows the outcome. */
-  async function send(path: string, method: 'PUT' | 'POST', body: unknown, fallback: string, inForm: boolean): Promise<boolean> {
+  async function send(path: string, method: 'PUT' | 'POST' | 'DELETE', body: unknown, fallback: string, inForm: boolean): Promise<boolean> {
     setBusy(true); setFormError(''); setNotice(null);
     try {
       const result = await request<{ message: string }>(`${BASE}${path}`, { method, body });
@@ -82,15 +82,21 @@ export default function useOrionCircuits() {
     event.preventDefault();
     if (!circuit || busy) return;
     const capacity = Number(circuit.capacidad_mbps);
+    if (!circuit.proveedor_id) { setFormError('Selecciona el proveedor.'); return; }
     if (!circuit.cid.trim() || !circuit.enlace.trim()) { setFormError('Completa CID y Enlace.'); return; }
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 32767) { setFormError('La capacidad debe ser un entero entre 1 y 32767 Mbps.'); return; }
     const node = nodes.find(item => item.node_id === circuit.node_id);
-    if (!node) { setFormError('Selecciona un nodo de Orion de la lista (área CERT, grupo WAN).'); return; }
-    const owner = nodeOwners(catalog.circuitos, circuit.id).get(node.node_id);
+    if (!node) { setFormError('Selecciona el área, el grupo y un nodo de Orion de la lista.'); return; }
+    const owner = nodeOwners(catalog.circuitos, circuit.id ?? undefined).get(node.node_id);
     if (owner) { setFormError(`El Node ID ${node.node_id} (${node.nombre}) ya pertenece al circuito vigente ${circuitLabel(owner)}. Cambia primero el nodo de ese circuito o desactívalo.`); return; }
-    if (!await confirmEdit(`CID ${circuit.cid.trim()}`)) return;
-    const ok = await send(`/${circuit.id}`, 'PUT', { proveedor_id: circuit.proveedor_id, cid: circuit.cid.trim(),
-      enlace: circuit.enlace.trim(), capacidad_mbps: capacity, node_id: node.node_id }, 'No se pudo actualizar el circuito.', true);
+    const body = { proveedor_id: circuit.proveedor_id, cid: circuit.cid.trim(), enlace: circuit.enlace.trim(), capacidad_mbps: capacity, node_id: node.node_id };
+    let ok: boolean;
+    if (circuit.id === null) {
+      ok = await send('', 'POST', body, 'No se pudo agregar el circuito.', true);
+    } else {
+      if (!await confirmEdit(`CID ${body.cid}`)) return;
+      ok = await send(`/${circuit.id}`, 'PUT', body, 'No se pudo actualizar el circuito.', true);
+    }
     if (ok) setCircuit(null);
   }
 
@@ -118,11 +124,32 @@ export default function useOrionCircuits() {
     const nodes = item.nodos.filter(link => link.vigente).map(link => link.node_id);
     const accepted = await confirm({
       title: '¿Desactivar circuito?', tone: 'danger', confirmLabel: 'Desactivar circuito', cancelLabel: 'Cancelar',
-      description: `El circuito ${circuitLabel(item)} de ${item.proveedor} quedará inactivo y su ficha dejará de aparecer en Incidentes de Orion`
+      description: `El circuito ${circuitLabel(item)} de ${item.proveedor} quedará inactivo: dejará de aparecer en la lista principal y su ficha en Incidentes de Orion`
         + `${nodes.length ? ` para ${nodes.length === 1 ? 'el Node ID' : 'los Node ID'} ${nodes.join(', ')}` : ''}. `
-        + `Sus datos, asociaciones y los contactos de ${item.proveedor} se conservan; los demás circuitos no cambian. Esta versión no permite reactivarlo.`,
+        + `Sus datos, asociaciones y los contactos de ${item.proveedor} se conservan, y podrás encontrarlo en «Inactivos» para eliminarlo después. `
+        + 'Los demás circuitos no cambian. Podrás reactivarlo desde «Inactivos».',
     });
     if (accepted) await send(`/${item.id}/desactivar`, 'POST', undefined, 'No se pudo desactivar el circuito.', false);
+  }
+
+  async function deleteCircuit(item: Circuit) {
+    if (busy) return;
+    const accepted = await confirm({
+      title: '¿Eliminar circuito permanentemente?', tone: 'danger', confirmLabel: 'Eliminar permanentemente', cancelLabel: 'Cancelar',
+      description: circuitDeletionText(item),
+    });
+    if (accepted) await send(`/${item.id}`, 'DELETE', undefined, 'No se pudo eliminar el circuito.', false);
+  }
+
+  async function reactivateCircuit(item: Circuit) {
+    if (busy || item.vigente) return;
+    const nodeIds = item.nodos.filter(link => link.vigente).map(link => link.node_id);
+    const accepted = await confirm({
+      title: '¿Reactivar circuito?', confirmLabel: 'Reactivar circuito', cancelLabel: 'Cancelar',
+      description: `El circuito ${circuitLabel(item)} de ${item.proveedor} volverá a la lista de vigentes con ${nodeIds.length === 1 ? 'el Node ID' : 'los Node ID'} ${nodeIds.join(', ')}. `
+        + 'Su ficha volverá a estar disponible en Incidentes de Orion.',
+    });
+    if (accepted) await send(`/${item.id}/reactivar`, 'POST', undefined, 'No se pudo reactivar el circuito.', false);
   }
 
   async function deactivateContact(group: ContactGroup) {
@@ -154,12 +181,17 @@ export default function useOrionCircuits() {
   return {
     catalog, nodeNames, nodes, nodesLoading, nodesError, loading, loadError, busy, notice, setNotice, formError, retry: reload,
     circuit, setCircuit, contact, setContact, contactRowErrors,
-    saveCircuit, saveContact, deactivateCircuit, deactivateContact, reactivateContact,
+    saveCircuit, saveContact, deactivateCircuit, reactivateCircuit, deleteCircuit, deactivateContact, reactivateContact,
+    addCircuit: () => {
+      const active = catalog.proveedores.filter(provider => provider.vigente);
+      setFormError('');
+      setCircuit({ id: null, proveedor_id: active.length === 1 ? active[0].id : null, cid: '', enlace: '', capacidad_mbps: '', area: null, grupo: null, node_id: null });
+    },
     editCircuit: (item: Circuit) => {
-      // One active NodeID is preselected; with none or several, an explicit choice replaces them on save.
+      // One active NodeID is preselected (the form shows its area and group); with none or several, an explicit choice replaces them on save.
       const active = item.nodos.filter(link => link.vigente);
       setFormError(''); setCircuit({ id: item.id, proveedor_id: item.proveedor_id, cid: item.cid, enlace: item.enlace,
-        capacidad_mbps: String(item.capacidad_mbps), node_id: active.length === 1 ? active[0].node_id : null });
+        capacidad_mbps: String(item.capacidad_mbps), area: null, grupo: null, node_id: active.length === 1 ? active[0].node_id : null });
     },
     addContact: () => {
       const active = catalog.proveedores.filter(provider => provider.vigente);

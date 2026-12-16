@@ -4,6 +4,8 @@ import type { OrionNode } from '../types.ts';
 export interface NodeOption extends OrionNode { detail?: string }
 interface Props {
   label: string; options: NodeOption[]; value: number | null; loading: boolean; error: string;
+  /** True until the area and group are chosen: the field keeps showing the selected node, if any. */
+  disabled?: boolean;
   onChange: (nodeId: number | null) => void;
 }
 
@@ -31,7 +33,7 @@ function exactMatch(options: readonly NodeOption[], text: string): NodeOption | 
  * Editable combobox (ARIA 1.2, list autocomplete) that only accepts an option of the list: typing clears the
  * selection until an option is chosen, or the text names exactly one option when the field loses focus.
  */
-export default function NodeCombobox({ label, options, value, loading, error, onChange }: Props) {
+export default function NodeCombobox({ label, options, value, loading, error, disabled = false, onChange }: Props) {
   const selected = options.find(node => node.node_id === value);
   const labelOf = () => selected ? nodeOptionLabel(selected) : value ? `Node ID ${value}` : '';
   const [text, setText] = useState(labelOf);
@@ -54,19 +56,20 @@ export default function NodeCombobox({ label, options, value, loading, error, on
     if (match) choose(match);
   };
   const optionId = (index: number) => `${listId}-${index}`;
-  const invalid = value !== null && !selected && !loading;
-  const hint = loading ? 'Cargando nodos de Orion…' : error || (invalid ? `El Node ID ${value} no pertenece al área CERT / grupo WAN; elige otro.`
-    : text && value === null ? 'Elige un nodo de la lista.' : 'Escribe el Node ID o el nombre del nodo (área CERT, grupo WAN).');
+  const invalid = value !== null && !selected && !loading && !error;
+  const hint = loading ? 'Cargando nodos de Orion…' : error || (invalid ? `El Node ID ${value} ya no está en Orion o no tiene nombre; elige otro nodo.`
+    : disabled ? 'Elige primero el área y el grupo.'
+    : text && value === null ? 'Elige un nodo de la lista.' : 'Escribe el Node ID o el nombre del nodo.');
 
   return <div className="oc-combobox" ref={root} onBlur={event => {
     if (!(event.relatedTarget instanceof Node && root.current?.contains(event.relatedTarget))) commitText();
   }}>
     <label htmlFor={inputId}>{label}</label>
-    <input id={inputId} type="text" role="combobox" autoComplete="off" spellCheck={false} required
+    <input id={inputId} type="text" role="combobox" autoComplete="off" spellCheck={false} required disabled={disabled}
       aria-autocomplete="list" aria-expanded={open} aria-controls={listId} aria-describedby={hintId}
       aria-invalid={(!!text && value === null) || invalid || undefined}
       aria-activedescendant={open && matches[active] ? optionId(active) : undefined}
-      placeholder={loading ? 'Cargando…' : 'NodeID o nombre del nodo'} value={text}
+      placeholder={loading ? 'Cargando…' : disabled ? 'Elige área y grupo' : 'NodeID o nombre del nodo'} value={text}
       onFocus={() => setActive(0)}
       onClick={() => setOpen(true)}
       onChange={event => { setText(event.target.value); setActive(0); setOpen(true); if (value !== null) onChange(null); }}
@@ -76,13 +79,13 @@ export default function NodeCombobox({ label, options, value, loading, error, on
         else if (event.key === 'Enter' && open) { event.preventDefault(); if (matches[active]) choose(matches[active]); }
         else if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); }
       }} />
-    <ul id={listId} role="listbox" aria-label={label} className="oc-combobox-list" hidden={!open}>
+    <ul id={listId} role="listbox" aria-label={label} className="oc-combobox-list" hidden={!open || disabled}>
       {matches.map((node, index) => <li key={node.node_id} id={optionId(index)} role="option" aria-selected={node.node_id === value}
         className={index === active ? 'active' : undefined}
         onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => choose(node)}>
         <strong>{node.nombre}</strong><span>NodeID {node.node_id}{node.detail ? ` · ${node.detail}` : ''}</span>
       </li>)}
-      {!matches.length && <li className="oc-combobox-empty" role="presentation">{loading ? 'Cargando…' : 'Ningún nodo CERT / WAN coincide.'}</li>}
+      {!matches.length && <li className="oc-combobox-empty" role="presentation">{loading ? 'Cargando…' : 'Ningún nodo de este grupo coincide.'}</li>}
     </ul>
     <small id={hintId} className={(error || invalid) ? 'oc-combobox-hint error' : 'oc-combobox-hint'}>{hint}</small>
   </div>;

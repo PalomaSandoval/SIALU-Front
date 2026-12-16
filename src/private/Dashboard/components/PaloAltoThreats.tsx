@@ -1,8 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
 import ThreatSeverityPanel from './ThreatSeverityPanel.tsx';
 import ThreatsBySeverity from './ThreatsBySeverity.tsx';
-import { useThreatPeriod } from './useThreatPeriod.tsx';
-import './monitoreo.css';
+import { useThreatPeriod } from '../useThreatPeriod.tsx';
+import '../monitoreo.css';
 
 /** General Palo Alto page: the dashboard's severity chart and period selector, on its own. */
 function PaloAltoOverview() {

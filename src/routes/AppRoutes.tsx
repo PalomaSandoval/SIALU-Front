@@ -5,23 +5,23 @@ import PublicRoute from './PublicRoute.tsx';
 import PrivateRoute from './PrivateRoute.tsx';
 import LoginMain from '../public/login/Main.tsx';
 import PrivateMain from '../private/Main.tsx';
-import SectionPage from '../private/components/SectionPage.tsx';
+import SectionPage from '../private/seccion/Main.tsx';
 import { menuPages } from '../private/sidebar/menu.ts';
 import LocationsMain from '../private/catalogos/ubicaciones/Main.tsx';
 import LevelsMain from '../private/catalogos/niveles/Main.tsx';
 import FuentesMain from '../private/catalogos/fuentes/Main.tsx';
 import OrionCircuitsMain from '../private/catalogos/circuitos/Main.tsx';
-import OrionMonthlyExplorer from '../private/reporteMensual/main.tsx';
+import OrionMonthlyExplorer from '../private/reporteMensual/Main.tsx';
 
 import TrafficActionsMain from '../private/catalogos/acciones/Main.tsx';
 
-import EventQueriesMain from '../private/consultas/EventsMain.tsx';
-import MonitoreoMain from '../private/monitoreo/Main.tsx';
-import PaloAltoThreats from '../private/monitoreo/PaloAltoThreats.tsx';
-import ThreatProfile from '../private/monitoreo/ThreatProfile.tsx';
+import EventQueriesMain from '../private/consultas/Main.tsx';
+import DashboardMain from '../private/Dashboard/Main.tsx';
+import PaloAltoThreats from '../private/Dashboard/components/PaloAltoThreats.tsx';
+import ThreatProfile from '../private/Dashboard/components/ThreatProfile.tsx';
 
 const pages: Record<string, React.ReactNode> = {
-  '/': <MonitoreoMain />,
+  '/': <DashboardMain />,
   '/servicios/orion/reporte-mensual': <OrionMonthlyExplorer />,
   '/monitoreo/amenazas': <PaloAltoThreats />,
   '/consultas/eventos': <EventQueriesMain />,
