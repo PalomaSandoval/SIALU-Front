@@ -6,6 +6,7 @@ import AppliedFilters from './components/AppliedFilters.tsx';
 import EventsSearchForm from './components/EventsSearchForm.tsx';
 import EventsTable from './components/EventsTable.tsx';
 import EventsPagination from './components/EventsPagination.tsx';
+import AppliedRange from './components/AppliedRange.tsx';
 import type { Result } from './types.ts';
 import '../../styles/catalog-admin.css';
 export default function EventQueriesMain() {
@@ -33,6 +34,6 @@ export default function EventQueriesMain() {
     <AppliedFilters params={params} onClear={() => setParams({})} />
     <EventsSearchForm key={query} params={params} loading={loading} onSubmit={filter} />
     {error && <div role="alert"><p>{error}</p><button onClick={() => setRevision(value => value + 1)}>Reintentar</button></div>}
-    {loading ? <p role="status">Consultando eventos…</p> : !error && result && <>{!result.data.length ? <p>No hay eventos que coincidan con los filtros.</p> : <EventsTable rows={result.data} />}<EventsPagination result={result} onNavigate={navigate} /></>}
+    {loading ? <p role="status">Consultando eventos…</p> : !error && result && <>{!result.data.length ? <p>No hay eventos que coincidan con los filtros.</p> : <EventsTable rows={result.data} />}<AppliedRange range={result.rango} /><EventsPagination result={result} onNavigate={navigate} /></>}
   </section>;
 }
