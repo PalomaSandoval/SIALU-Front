@@ -2,7 +2,7 @@ export type ContactType = 'TELEFONO' | 'CORREO';
 export interface CircuitNode { id: number; circuito_id: number; node_id: number; vigente: boolean }
 export interface Circuit {
   id: number; proveedor_id: number; proveedor: string; proveedor_vigente: boolean;
-  cid: string; switch: string; enlace: string; capacidad_mbps: number; vigente: boolean; nodos: CircuitNode[];
+  cid: string; switch: string; enlace: string; nombre_responsable: string | null; direccion: string | null; capacidad_mbps: number; vigente: boolean; nodos: CircuitNode[];
 }
 export interface Provider { id: number; nombre: string; vigente: boolean }
 /** One phone number or e-mail: each is its own row in catdContactosProveedor. */
@@ -22,7 +22,7 @@ export interface OrionNode { node_id: number; nombre: string; area: string | nul
  * NO_VALUE: nodes without one). While editing they stay null until changed, and the form shows the node's own.
  */
 export interface CircuitDraft {
-  id: number | null; proveedor_id: number | null; cid: string; enlace: string; capacidad_mbps: string;
+  id: number | null; proveedor_id: number | null; cid: string; enlace: string; nombre_responsable: string; direccion: string; capacidad_mbps: string;
   area: string | null; grupo: string | null; node_id: number | null;
 }
 /** One phone or e-mail inside the contact form. `original` is the stored type and value (null for a new one). */
@@ -141,7 +141,7 @@ export function groupContacts(contacts: readonly Contact[]): ProviderContacts[] 
 
 /** Text the circuit search matches: CID, link name, provider and every NodeID. */
 export function circuitSearchText(circuit: Circuit): string {
-  return [circuit.cid, circuit.enlace, circuit.proveedor, ...circuit.nodos.map(node => `NodeID ${node.node_id}`)].join(' ');
+  return [circuit.cid, circuit.enlace, circuit.proveedor, circuit.nombre_responsable ?? '', circuit.direccion ?? '', ...circuit.nodos.map(node => `NodeID ${node.node_id}`)].join(' ');
 }
 
 /** Switch names shown in the UI are resolved from Orion by NodeID. */

@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import CatalogList from '../../../../components/catalogos/CatalogList.tsx';
-import { circuitSearchText, switchLabel } from '../types.ts';
+import { circuitSearchText } from '../types.ts';
 import type { Circuit } from '../types.ts';
 
 interface Props {
@@ -18,7 +18,7 @@ export default function CircuitsList({ items, nodeNames, loading, busy, error, o
   const nodes = (circuit: Circuit) => !circuit.nodos.length
     ? <span className="oc-muted">Sin Node ID asociado</span>
     : <ul className="oc-nodes">{circuit.nodos.map(link => <li key={link.id} className={link.vigente ? '' : 'inactive'}>
-      <span className="oc-node-id">{switchLabel(link.node_id, nodeNames)} · Node ID {link.node_id}</span>
+      <span className="oc-node-id">{nodeNames[link.node_id]?.trim() ? `${nodeNames[link.node_id].trim()} · Node ID ${link.node_id}` : `Node ID ${link.node_id} · Nombre no disponible`}</span>
       {!link.vigente && <span className="oc-badge">Asociación inactiva</span>}
     </li>)}</ul>;
 
@@ -32,8 +32,10 @@ export default function CircuitsList({ items, nodeNames, loading, busy, error, o
     details={[
       { key: 'cid', label: 'CID', value: item => item.cid },
       { key: 'capacidad', label: 'Capacidad', value: item => `${item.capacidad_mbps.toLocaleString('es-MX')} Mbps` },
-      { key: 'nodos', label: 'Nombre del Switch (Orion)', value: nodes },
+      { key: 'responsable', label: 'Nombre de responsable', value: item => item.nombre_responsable || '—' },
+      { key: 'direccion', label: 'Dirección', value: item => item.direccion || '—' },
+      { key: 'nodos', label: 'Nodo Orion', value: nodes },
     ]}
     labels={{ title: 'Circuitos', singular: 'circuito', plural: 'circuitos', all: 'Todos', active: 'Vigentes', inactive: 'Inactivos',
-      activeState: 'Vigente', inactiveState: 'Inactivo', empty: 'No hay circuitos que coincidan', search: 'Buscar por enlace, CID, switch o Node ID' }} />;
+      activeState: 'Vigente', inactiveState: 'Inactivo', empty: 'No hay circuitos que coincidan', search: 'Buscar por enlace, CID, responsable, dirección, switch o Node ID' }} />;
 }

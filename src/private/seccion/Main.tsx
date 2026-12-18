@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function SectionPage({ title, section }: { title: string; section: string }) {
   const description = section.includes('Orion')
-    ? 'Supervisa los equipos, su disponibilidad y las alertas de infraestructura.'
+    ? 'Supervisa los equipos y su disponibilidad.'
     : section === 'Administración'
       ? 'Administra la información de referencia y el estado de los registros.'
       : section === 'Consultas'

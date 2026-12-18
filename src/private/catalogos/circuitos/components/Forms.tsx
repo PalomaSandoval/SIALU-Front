@@ -35,6 +35,8 @@ export function CircuitForm({ draft, providers, circuits, nodes, nodesLoading, n
       </select></label>
       <label>Circuit ID (CID) *<input autoFocus required maxLength={30} autoComplete="off" spellCheck={false} value={draft.cid} onChange={event => onChange({ ...draft, cid: event.target.value })} /></label>
       <label>Enlace *<input required maxLength={150} value={draft.enlace} onChange={event => onChange({ ...draft, enlace: event.target.value })} /></label>
+      <label>Nombre de responsable<input maxLength={150} value={draft.nombre_responsable} onChange={event => onChange({ ...draft, nombre_responsable: event.target.value })} /></label>
+      <label>Dirección<input maxLength={200} value={draft.direccion} onChange={event => onChange({ ...draft, direccion: event.target.value })} /></label>
       <div className="oc-field-row">
         <label>Área de Orion *<select required disabled={!areas.length} value={area ?? ''}
           onChange={event => onChange(current => current && withArea(current, nodes, event.target.value))}>

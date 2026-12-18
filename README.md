@@ -48,5 +48,5 @@ Para agregar una pantalla, crear su carpeta en src/private, reunir sus component
 `scripts/check-*.mjs` renderizan componentes reales con datos de ejemplo, sin API ni base de datos:
 
 ```powershell
-node scripts/check-orion-incidents.mjs
+Get-ChildItem scripts/check-*.mjs | ForEach-Object { node $_.FullName }
 ```

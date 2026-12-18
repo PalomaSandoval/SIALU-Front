@@ -89,7 +89,9 @@ export default function useOrionCircuits() {
     if (!node) { setFormError('Selecciona el área, el grupo y un nodo de Orion de la lista.'); return; }
     const owner = nodeOwners(catalog.circuitos, circuit.id ?? undefined).get(node.node_id);
     if (owner) { setFormError(`El Node ID ${node.node_id} (${node.nombre}) ya pertenece al circuito vigente ${circuitLabel(owner)}. Cambia primero el nodo de ese circuito o desactívalo.`); return; }
-    const body = { proveedor_id: circuit.proveedor_id, cid: circuit.cid.trim(), enlace: circuit.enlace.trim(), capacidad_mbps: capacity, node_id: node.node_id };
+    const body = { proveedor_id: circuit.proveedor_id, cid: circuit.cid.trim(), enlace: circuit.enlace.trim(),
+      nombre_responsable: circuit.nombre_responsable.trim() || null, direccion: circuit.direccion.trim() || null,
+      capacidad_mbps: capacity, node_id: node.node_id };
     let ok: boolean;
     if (circuit.id === null) {
       ok = await send('', 'POST', body, 'No se pudo agregar el circuito.', true);
@@ -185,12 +187,13 @@ export default function useOrionCircuits() {
     addCircuit: () => {
       const active = catalog.proveedores.filter(provider => provider.vigente);
       setFormError('');
-      setCircuit({ id: null, proveedor_id: active.length === 1 ? active[0].id : null, cid: '', enlace: '', capacidad_mbps: '', area: null, grupo: null, node_id: null });
+      setCircuit({ id: null, proveedor_id: active.length === 1 ? active[0].id : null, cid: '', enlace: '', nombre_responsable: '', direccion: '', capacidad_mbps: '', area: null, grupo: null, node_id: null });
     },
     editCircuit: (item: Circuit) => {
       // One active NodeID is preselected (the form shows its area and group); with none or several, an explicit choice replaces them on save.
       const active = item.nodos.filter(link => link.vigente);
       setFormError(''); setCircuit({ id: item.id, proveedor_id: item.proveedor_id, cid: item.cid, enlace: item.enlace,
+        nombre_responsable: item.nombre_responsable ?? '', direccion: item.direccion ?? '',
         capacidad_mbps: String(item.capacidad_mbps), area: null, grupo: null, node_id: active.length === 1 ? active[0].node_id : null });
     },
     addContact: () => {
